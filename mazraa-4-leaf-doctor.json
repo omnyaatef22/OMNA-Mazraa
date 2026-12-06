@@ -20,7 +20,7 @@
      ]
     }
    },
-   "id": "6be62c45-848b-43f9-b7b7-f51e67a03e46",
+   "id": "820413d7-925f-475d-aee5-732c343b3edd",
    "name": "Photo Input",
    "type": "n8n-nodes-base.executeWorkflowTrigger",
    "typeVersion": 1.1,
@@ -33,7 +33,7 @@
    "parameters": {
     "jsCode": "// Only JPEG, PNG or WebP photos up to 5 MB go to the AI.\nconst i = $json, b64 = String(i.image_b64 || '').replace(/^data:[^,]+,/, ''), mime = String(i.mime || 'image/jpeg').toLowerCase();\nif (!b64) return [{ json: { ok: false, error: 'Please attach a photo of the leaf or plant.' } }];\nif (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) return [{ json: { ok: false, error: 'Use a JPEG, PNG or WebP photo.' } }];\nif (b64.length * 0.75 > 5 * 1024 * 1024) return [{ json: { ok: false, error: 'The photo is larger than 5 MB.' } }];\nconst prompt = `You are a plant pathologist helping farmers in Egypt. Look at this photo${i.crop_hint ? ' (the farmer says the crop is ' + String(i.crop_hint).slice(0, 60) + ')' : ''}.${i.note ? ' Farmer note: «' + String(i.note).slice(0, 300) + '».' : ''}\nIdentify the crop and the most likely problem: fungal or bacterial disease, virus, insect or mite pest, nutrient deficiency, water stress, salinity or sun damage, or healthy.\nRecommendations must be practical in Egypt: cultural steps first, then active ingredients (never brand names) registered for that use, and the pre-harvest interval reminder. Say when an agronomist should see the field.\nReturn only JSON: {\"is_plant\":true,\"crop\":\"\",\"healthy\":false,\"issue\":\"common English name\",\"issue_ar\":\"الاسم بالعربي\",\"type\":\"fungal|bacterial|viral|pest|nutrient|water|salinity|sun|healthy|unknown\",\"confidence\":0,\"severity\":\"none|low|medium|high\",\"signs\":[\"what in the photo shows it\"],\"actions_now\":[\"max 4\"],\"prevention\":[\"max 3\"],\"spray_note\":\"active ingredient and safety note, or empty\",\"see_expert\":false,\"summary_ar\":\"two sentences in Egyptian Arabic for the farmer\"}\nconfidence is 0-100. If the photo is not a plant, set is_plant false. If it is a drawing, illustration or screenshot rather than a real photo, say so in signs and keep confidence below 40.`;\nreturn [{ json: { ok: true, body: { contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mime, data: b64 } }, { text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } } } }];"
    },
-   "id": "d212d83d-9eea-433a-9577-be37ba73b02b",
+   "id": "94142bc1-3806-4410-a0bc-b773402bf967",
    "name": "Check Photo",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -53,7 +53,7 @@
      },
      "conditions": [
       {
-       "id": "20253974-b670-415c-982a-0c23b04f0ab8",
+       "id": "7ad2bd6d-33b7-4f47-9bb5-1cae12e020df",
        "leftValue": "={{ $json.ok }}",
        "rightValue": "",
        "operator": {
@@ -67,7 +67,7 @@
     },
     "options": {}
    },
-   "id": "1f4ebed5-f854-459e-8607-6694eb7e95a6",
+   "id": "70967533-fc3e-4759-a23e-8943ea0d8c8b",
    "name": "Photo OK?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -89,7 +89,7 @@
      "timeout": 120000
     }
    },
-   "id": "62b31189-8ada-460b-bbca-19aa7648bd92",
+   "id": "0448c67a-aa0e-481e-85e4-c89c5548e426",
    "name": "AI Look at Leaf",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -111,7 +111,7 @@
    "parameters": {
     "jsCode": "// Keeps only clean fields from the AI answer and turns severity and confidence into one triage level.\nlet a = null; try { a = JSON.parse(($json.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('')); } catch (e) { a = null; }\nif (!a) return [{ json: { ok: false, error: 'The AI could not read this photo. Try a sharper, closer photo in daylight.' } }];\nif (a.is_plant === false) return [{ json: { ok: false, error: 'This does not look like a plant. Photograph one leaf or the affected part up close.' } }];\nconst s = (v, n = 200) => String(v ?? '').replace(/\\s+/g, ' ').trim().slice(0, n);\nconst L = (v, n) => (Array.isArray(v) ? v : []).map(x => s(x, 180)).filter(Boolean).slice(0, n);\nconst sev = ['none', 'low', 'medium', 'high'].includes(a.severity) ? a.severity : 'medium';\nconst conf = Math.max(0, Math.min(100, Number(a.confidence) || 0));\nconst healthy = a.healthy === true || a.type === 'healthy';\nreturn [{ json: { ok: true, crop: s(a.crop, 60), healthy, issue: healthy ? 'Healthy' : s(a.issue, 100), issue_ar: s(a.issue_ar, 100), type: s(a.type, 20) || 'unknown',\n  confidence: conf, severity: healthy ? 'none' : sev, signs: L(a.signs, 4), actions_now: L(a.actions_now, 4), prevention: L(a.prevention, 3), spray_note: s(a.spray_note, 300),\n  see_expert: !!a.see_expert || (sev === 'high' && conf < 70), summary_ar: s(a.summary_ar, 400),\n  triage: healthy ? 'healthy' : sev === 'high' ? 'act today' : sev === 'medium' ? 'act this week' : 'watch' } }];"
    },
-   "id": "ee7a977c-195a-47bb-9cf8-ff1ca0228dcf",
+   "id": "880f0903-d544-498f-b074-3ea10a19fbdd",
    "name": "Validate Diagnosis",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -124,7 +124,7 @@
    "parameters": {
     "jsCode": "return [{ json: { ok: false, error: $json.error } }];"
    },
-   "id": "875866a1-c80b-43e2-8d4f-524cb4651b31",
+   "id": "57d20821-8d6f-4b5e-9563-b1dad32c43e6",
    "name": "Photo Problem",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,

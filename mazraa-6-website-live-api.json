@@ -10,7 +10,7 @@
      "allowedOrigins": "https://omnyaatef22.github.io"
     }
    },
-   "id": "8120aed5-5ce2-48ce-8efc-b30be2c172ae",
+   "id": "8797f06a-1564-4746-9cc2-53903179ff0a",
    "name": "Farm Request",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -18,7 +18,7 @@
     0,
     0
    ],
-   "webhookId": "aaee2382-047d-4726-bd47-f2400abd0be1"
+   "webhookId": "8512637a-9e59-4a3c-8348-4cdf8cde4713"
   },
   {
    "parameters": {
@@ -34,7 +34,7 @@
     },
     "options": {}
    },
-   "id": "bf87b631-0100-41d8-a6fa-c323b9af4a53",
+   "id": "c7f8c235-40a8-4caa-8b35-507936bb820e",
    "name": "Farm Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -48,6 +48,9 @@
     }
    },
    "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 4,
+   "waitBetweenTries": 15000,
    "executeOnce": true
   },
   {
@@ -58,7 +61,7 @@
      "timeout": 20000
     }
    },
-   "id": "7fcc14e6-8259-4155-8484-ed6947308eed",
+   "id": "2fe73151-b17b-4da4-9e4e-ab44b840ab38",
    "name": "Farm Forecast",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -83,7 +86,7 @@
     },
     "options": {}
    },
-   "id": "b22d5d82-a7f6-45ee-b130-f8f5bb0776bc",
+   "id": "54e1fa6e-2871-4b90-b202-509e37491b02",
    "name": "Farm Fields",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -97,6 +100,9 @@
     }
    },
    "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 4,
+   "waitBetweenTries": 15000,
    "executeOnce": true
   },
   {
@@ -113,7 +119,7 @@
     },
     "options": {}
    },
-   "id": "8c823f83-d3aa-4511-a8d2-57f2f86d19de",
+   "id": "1f66e03c-6c57-4ca1-b7a3-a030e7003750",
    "name": "Farm Readings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -127,6 +133,9 @@
     }
    },
    "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 4,
+   "waitBetweenTries": 15000,
    "executeOnce": true
   },
   {
@@ -143,7 +152,7 @@
     },
     "options": {}
    },
-   "id": "f5288c3d-85ee-4986-b42c-d757442ec356",
+   "id": "9cf63137-1cec-4bb7-994d-33fae8ccd68c",
    "name": "Farm Decisions",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -157,6 +166,9 @@
     }
    },
    "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 4,
+   "waitBetweenTries": 15000,
    "executeOnce": true
   },
   {
@@ -173,7 +185,7 @@
     },
     "options": {}
    },
-   "id": "d05fe986-68d7-4484-ba0d-71dccf7c7a80",
+   "id": "5adca91d-e7fa-44d3-947b-d94ce00e5930",
    "name": "Farm Diagnoses",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -187,13 +199,16 @@
     }
    },
    "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 4,
+   "waitBetweenTries": 15000,
    "executeOnce": true
   },
   {
    "parameters": {
     "jsCode": "const S = Object.fromEntries($('Farm Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\nconst om = $('Farm Forecast').first().json || {}, dd = om.daily || {};\nconst wx = { ok: !!dd.time, days: dd.time || [], et0: dd.et0_fao_evapotranspiration || [4, 4, 4], rain: dd.precipitation_sum || [0, 0, 0], prob: dd.precipitation_probability_max || [0, 0, 0],\n  tmax: dd.temperature_2m_max || [24, 24, 24], tmin: dd.temperature_2m_min || [12, 12, 12], wind: dd.wind_speed_10m_max || [15, 15, 15], code: dd.weather_code || [], now: om.current || {} };\nconst num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\n\n// FAO-56 water balance: how much of the plant-available water is used, what the crop will use today, and whether rain will do the job.\nconst EFF = { drip: 0.9, pivot: 0.85, sprinkler: 0.75 };\nfunction decide(f, wx) {\n  const fc = num(f.fc), wp = num(f.wp), m = num(f.moisture), root = num(f.root_cm) * 10, kc = num(f.kc, 1), mad = num(f.mad, 0.5);\n  const eff = EFF[f.irrigation] || 0.8, area = num(f.area_feddan) * 4200, flow = Math.max(1, num(f.flow_m3h, 30));\n  const taw = (fc - wp) / 100 * root, dep = Math.max(0, (fc - m) / 100 * root), raw = mad * taw;\n  const etc = num(wx.et0[0]) * kc, etc1 = num(wx.et0[1]) * kc;\n  const rainEff = r => r >= 2 ? 0.8 * r : 0;\n  const rain24 = rainEff(num(wx.rain[0])) + 0.5 * rainEff(num(wx.rain[1]));\n  const salty = num(f.ec) > num(f.ec_max);\n  const tmax = num(wx.tmax[0]);\n  const base = { field_id: f.field_id, field: f.name, crop: f.crop, moisture: Number(m.toFixed(1)), depletion_pct: Math.round(dep / taw * 100), etc: Number(etc.toFixed(1)) };\n  const crit = m <= wp + 0.25 * (fc - wp);\n  if (dep + etc >= 0.9 * raw || crit) {\n    if (rain24 >= 0.7 * dep && !crit) return { ...base, action: 'skip', net_mm: 0, gross_mm: 0, m3: 0, minutes: 0, start_at: '',\n      reason: `Due for water (${base.depletion_pct}% used), but about ${rain24.toFixed(1)} mm of useful rain is forecast. Skipping saves water.` };\n    const net = (dep + etc) * (salty ? 1.15 : 1);\n    const gross = net / eff, m3 = gross / 1000 * area, minutes = Math.round(m3 / flow * 60);\n    const start = tmax >= 33 ? '05:00' : f.irrigation === 'sprinkler' ? '06:00' : '07:00';\n    return { ...base, action: 'irrigate', net_mm: Number(net.toFixed(1)), gross_mm: Number(gross.toFixed(1)), m3: Math.round(m3), minutes, start_at: start,\n      reason: `${base.depletion_pct}% of the available water is used (limit ${Math.round(mad * 100)}%). The crop will use ${etc.toFixed(1)} mm today.` +\n        (salty ? ` Salinity ${num(f.ec).toFixed(1)} dS/m is high, so 15% extra water leaches salts below the roots.` : '') +\n        (tmax >= 33 ? ` Hot day (${tmax}°C): water early to cut evaporation.` : f.irrigation === 'sprinkler' && num(wx.wind[0]) > 25 ? ' Windy: sprinkler losses will be higher.' : '') };\n  }\n  const days = Math.max(1, Math.floor((raw - dep) / Math.max(0.5, (etc + etc1) / 2)));\n  return { ...base, action: 'wait', net_mm: 0, gross_mm: 0, m3: 0, minutes: 0, start_at: '',\n    reason: (base.depletion_pct < 5 ? 'The root zone is full after the last irrigation.' : `Only ${base.depletion_pct}% of the available water is used.`) + ` Next irrigation in about ${days} day${days > 1 ? 's' : ''}.` };\n}\n\n// Everything the website shows. No tokens, emails or device keys.\nconst fields = $('Farm Fields').all().map(i => i.json).filter(f => f.field_id);\nconst now = $now.setZone('Africa/Cairo'), cut = now.minus({ hours: 48 });\nconst rd = $('Farm Readings').all().map(i => i.json).filter(r => r.field_id);\nconst series = Object.fromEntries(fields.map(f => [f.field_id, rd.filter(r => r.field_id === f.field_id).slice(-30).map(r => [String(r.time), Number(r.moisture), r.source])]));\nconst dec = $('Farm Decisions').all().map(i => i.json).filter(d => d.decision_id && !['replaced'].includes(d.status));\nconst latest = Object.fromEntries(fields.map(f => { const d = dec.filter(x => x.field_id === f.field_id).pop(); return [f.field_id, d ? { date: d.date, action: d.action, status: d.status, m3: Number(d.m3) || 0, minutes: Number(d.minutes) || 0, start_at: d.start_at, reason: d.reason, tip: d.ai_note, tip_ar: d.ai_note_ar } : null]; }));\nconst week = now.minus({ days: 7 }).toFormat('yyyy-MM-dd');\nconst used = dec.filter(d => String(d.date) >= week && d.status === 'done').reduce((s, d) => s + num(d.m3), 0);\nconst fixed = fields.reduce((s, f) => s + num(S.baseline_mm_day, 5) * num(f.kc, 1) / 1000 * num(f.area_feddan) * 4200 * 7, 0);\nconst dx = $('Farm Diagnoses').all().map(i => i.json).filter(d => d.time).slice(-6).reverse().map(d => ({ time: d.time, field_id: d.field_id, crop: d.crop, issue: d.issue, issue_ar: d.issue_ar, severity: d.severity, source: String(d.source).startsWith('website') ? 'website' : 'scout' }));\nreturn [{ json: { ok: true, updated: now.toFormat('yyyy-MM-dd HH:mm'), farm: { name: S.farm_name, place: S.farm_place, lat: Number(S.farm_lat), lng: Number(S.farm_lng) },\n  weather: { ok: wx.ok, days: wx.days, et0: wx.et0, rain: wx.rain, prob: wx.prob, tmax: wx.tmax, tmin: wx.tmin, wind: wx.wind, code: wx.code, now: wx.now },\n  fields: fields.map(f => ({ id: f.field_id, name: f.name, crop: f.crop, stage: f.stage, feddan: num(f.area_feddan), irrigation: f.irrigation, soil: f.soil, kc: num(f.kc),\n    fc: num(f.fc), wp: num(f.wp), mad: num(f.mad), root_cm: num(f.root_cm), ec_max: num(f.ec_max), flow: num(f.flow_m3h), valve: f.valve, sensor: f.sensor,\n    map: [num(f.map_x), num(f.map_y), num(f.map_w), num(f.map_h)], moisture: num(f.moisture), soil_temp: num(f.soil_temp), ec: num(f.ec), battery: num(f.battery),\n    updated_at: f.updated_at, last_irrigated: f.last_irrigated, decision: latest[f.field_id], now: decide(f, wx) })),\n  series, week: { used: Math.round(used), fixed: Math.round(fixed) }, diagnoses: dx } }];"
    },
-   "id": "89f37b62-2f10-4635-b8ea-ad97bdbadfc2",
+   "id": "b320a054-3125-4bee-97d9-79c7d0688fda",
    "name": "Build Farm Board",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -217,7 +232,7 @@
      }
     }
    },
-   "id": "c2030a79-eaad-44a3-9974-c7bf68442fc1",
+   "id": "aaea87c0-472a-48f6-ae70-269160d7bade",
    "name": "Send Farm",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -235,7 +250,7 @@
      "allowedOrigins": "https://omnyaatef22.github.io"
     }
    },
-   "id": "21dbf0bf-36cc-4ace-af67-ae7385215739",
+   "id": "e3ea14b5-3a93-4756-bade-2c6eaf34d204",
    "name": "What If Request",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -243,7 +258,7 @@
     0,
     260
    ],
-   "webhookId": "bd484381-9766-4186-a54f-2c51481862c3"
+   "webhookId": "43942bdf-2640-455a-802e-4ea5e7849039"
   },
   {
    "parameters": {
@@ -259,7 +274,7 @@
     },
     "options": {}
    },
-   "id": "028ce92b-4973-4038-9c65-722d8a854526",
+   "id": "0a03d271-19a0-4f83-b594-e080570ccfd9",
    "name": "What If Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -273,6 +288,9 @@
     }
    },
    "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 4,
+   "waitBetweenTries": 15000,
    "executeOnce": true
   },
   {
@@ -283,7 +301,7 @@
      "timeout": 20000
     }
    },
-   "id": "62ba2aa5-6379-47fd-9af1-296e49fd927d",
+   "id": "89751798-4502-49d3-8c03-5cd44d38f153",
    "name": "What If Forecast",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -308,7 +326,7 @@
     },
     "options": {}
    },
-   "id": "08a97741-87a7-4bc4-b632-187f632b39bb",
+   "id": "f9f46c88-345f-4221-95ba-ae5532535e14",
    "name": "What If Fields",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -322,13 +340,16 @@
     }
    },
    "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 4,
+   "waitBetweenTries": 15000,
    "executeOnce": true
   },
   {
    "parameters": {
     "jsCode": "const om = $('What If Forecast').first().json || {}, dd = om.daily || {};\nconst wx = { ok: !!dd.time, days: dd.time || [], et0: dd.et0_fao_evapotranspiration || [4, 4, 4], rain: dd.precipitation_sum || [0, 0, 0], prob: dd.precipitation_probability_max || [0, 0, 0],\n  tmax: dd.temperature_2m_max || [24, 24, 24], tmin: dd.temperature_2m_min || [12, 12, 12], wind: dd.wind_speed_10m_max || [15, 15, 15], code: dd.weather_code || [], now: om.current || {} };\nconst num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\n\n// FAO-56 water balance: how much of the plant-available water is used, what the crop will use today, and whether rain will do the job.\nconst EFF = { drip: 0.9, pivot: 0.85, sprinkler: 0.75 };\nfunction decide(f, wx) {\n  const fc = num(f.fc), wp = num(f.wp), m = num(f.moisture), root = num(f.root_cm) * 10, kc = num(f.kc, 1), mad = num(f.mad, 0.5);\n  const eff = EFF[f.irrigation] || 0.8, area = num(f.area_feddan) * 4200, flow = Math.max(1, num(f.flow_m3h, 30));\n  const taw = (fc - wp) / 100 * root, dep = Math.max(0, (fc - m) / 100 * root), raw = mad * taw;\n  const etc = num(wx.et0[0]) * kc, etc1 = num(wx.et0[1]) * kc;\n  const rainEff = r => r >= 2 ? 0.8 * r : 0;\n  const rain24 = rainEff(num(wx.rain[0])) + 0.5 * rainEff(num(wx.rain[1]));\n  const salty = num(f.ec) > num(f.ec_max);\n  const tmax = num(wx.tmax[0]);\n  const base = { field_id: f.field_id, field: f.name, crop: f.crop, moisture: Number(m.toFixed(1)), depletion_pct: Math.round(dep / taw * 100), etc: Number(etc.toFixed(1)) };\n  const crit = m <= wp + 0.25 * (fc - wp);\n  if (dep + etc >= 0.9 * raw || crit) {\n    if (rain24 >= 0.7 * dep && !crit) return { ...base, action: 'skip', net_mm: 0, gross_mm: 0, m3: 0, minutes: 0, start_at: '',\n      reason: `Due for water (${base.depletion_pct}% used), but about ${rain24.toFixed(1)} mm of useful rain is forecast. Skipping saves water.` };\n    const net = (dep + etc) * (salty ? 1.15 : 1);\n    const gross = net / eff, m3 = gross / 1000 * area, minutes = Math.round(m3 / flow * 60);\n    const start = tmax >= 33 ? '05:00' : f.irrigation === 'sprinkler' ? '06:00' : '07:00';\n    return { ...base, action: 'irrigate', net_mm: Number(net.toFixed(1)), gross_mm: Number(gross.toFixed(1)), m3: Math.round(m3), minutes, start_at: start,\n      reason: `${base.depletion_pct}% of the available water is used (limit ${Math.round(mad * 100)}%). The crop will use ${etc.toFixed(1)} mm today.` +\n        (salty ? ` Salinity ${num(f.ec).toFixed(1)} dS/m is high, so 15% extra water leaches salts below the roots.` : '') +\n        (tmax >= 33 ? ` Hot day (${tmax}°C): water early to cut evaporation.` : f.irrigation === 'sprinkler' && num(wx.wind[0]) > 25 ? ' Windy: sprinkler losses will be higher.' : '') };\n  }\n  const days = Math.max(1, Math.floor((raw - dep) / Math.max(0.5, (etc + etc1) / 2)));\n  return { ...base, action: 'wait', net_mm: 0, gross_mm: 0, m3: 0, minutes: 0, start_at: '',\n    reason: (base.depletion_pct < 5 ? 'The root zone is full after the last irrigation.' : `Only ${base.depletion_pct}% of the available water is used.`) + ` Next irrigation in about ${days} day${days > 1 ? 's' : ''}.` };\n}\n\n// The same decision code as the morning planner, with the visitor's weather and soil changes. Nothing is saved.\nconst b = $('What If Request').first().json.body || {};\nconst clamp = (v, lo, hi, d) => Math.max(lo, Math.min(hi, num(v, d)));\nconst w2 = { ...wx, et0: [...wx.et0], rain: [...wx.rain], tmax: [...wx.tmax], wind: [...wx.wind] };\nif (b.tmax !== undefined && b.tmax !== '') { const t = clamp(b.tmax, 5, 50, wx.tmax[0]); w2.et0[0] = Number((num(wx.et0[0]) * (1 + (t - num(wx.tmax[0])) * 0.035)).toFixed(2)); w2.tmax[0] = t; }\nif (b.rain !== undefined && b.rain !== '') { w2.rain[0] = clamp(b.rain, 0, 80, 0); w2.rain[1] = clamp(b.rain, 0, 80, 0) / 2; }\nif (b.wind !== undefined && b.wind !== '') w2.wind[0] = clamp(b.wind, 0, 90, wx.wind[0]);\nconst dry = clamp(b.dry, -5, 5, 0);\nconst fields = $('What If Fields').all().map(i => i.json).filter(f => f.field_id).map(f => ({ ...f, moisture: num(f.moisture) - dry }));\nconst out = fields.map(f => decide(f, w2));\nreturn [{ json: { ok: true, weather: { tmax: w2.tmax[0], et0: w2.et0[0], rain: w2.rain[0], wind: w2.wind[0] }, decisions: out,\n  total_m3: out.reduce((s, d) => s + d.m3, 0) } }];"
    },
-   "id": "842a6fbc-425f-41fe-a8f4-700cf48c8575",
+   "id": "a310f427-4ca4-48c6-a762-08399f00c1d9",
    "name": "Run What If",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -352,7 +373,7 @@
      }
     }
    },
-   "id": "52b7f394-d111-4892-bbb6-ac72cdbddd53",
+   "id": "621e0e5c-3d0f-4900-acf7-44f348f537b7",
    "name": "Send What If",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -370,7 +391,7 @@
      "allowedOrigins": "https://omnyaatef22.github.io"
     }
    },
-   "id": "f8b0f665-dc7d-4cb8-9356-39e7636f7f96",
+   "id": "81dd5a65-7378-4f07-a9fa-683cc72cbf3e",
    "name": "Leaf Request",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -378,13 +399,13 @@
     0,
     520
    ],
-   "webhookId": "995a7a73-0bb4-49ef-9ca4-1c399be40ec4"
+   "webhookId": "97a3e91e-4e17-44d3-8f91-1fe858f0f69f"
   },
   {
    "parameters": {
     "jsCode": "// Protects the Gemini quota: at most 15 website photos per hour.\nconst st = $getWorkflowStaticData('global'), hour = $now.toFormat('yyyy-MM-dd-HH'), key = 'photos';\nif (st[key + '_h'] !== hour) { st[key + '_h'] = hour; st[key + '_n'] = 0; }\nif (st[key + '_n'] >= 15) return [{ json: { ok: false, error: 'The demo is busy right now. Please try again in an hour.' } }];\nst[key + '_n'] += 1;\n\nconst b = $json.body || {};\nreturn [{ json: { ok: true, image_b64: String(b.image || ''), mime: String(b.mime || 'image/jpeg'), crop: String(b.crop || '').slice(0, 60), note: String(b.note || '').slice(0, 300) } }];"
    },
-   "id": "7ef4e417-dfcc-4a4d-ad50-4ff7207faebb",
+   "id": "94ee45e7-b300-4cd1-94a4-d5f6647578fb",
    "name": "Check Leaf Upload",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -404,7 +425,7 @@
      },
      "conditions": [
       {
-       "id": "67d0134c-c072-4528-a5fb-7bfc3563427e",
+       "id": "1ec30c52-88b9-40f4-8f0c-bfda2eb3051a",
        "leftValue": "={{ $json.ok }}",
        "rightValue": "",
        "operator": {
@@ -418,7 +439,7 @@
     },
     "options": {}
    },
-   "id": "a6ed8aaf-e661-4071-84fc-5a2fc9b09efc",
+   "id": "18165112-3218-4667-a058-697c44f63036",
    "name": "Leaf Allowed?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -493,7 +514,7 @@
      "waitForSubWorkflow": true
     }
    },
-   "id": "22066582-ae35-41c4-9ff0-11abe7432e02",
+   "id": "3bff01de-d58d-4e76-a520-787d976809c2",
    "name": "Diagnose Leaf",
    "type": "n8n-nodes-base.executeWorkflow",
    "typeVersion": 1.3,
@@ -513,7 +534,7 @@
      },
      "conditions": [
       {
-       "id": "c8c2a896-d0da-47c9-89dd-7e14b4d85725",
+       "id": "7b5ef48f-9d2d-4eda-9db8-2f48c3858c5b",
        "leftValue": "={{ $json.ok }}",
        "rightValue": "",
        "operator": {
@@ -527,7 +548,7 @@
     },
     "options": {}
    },
-   "id": "692628d1-37ae-4f30-bf88-f9e059b0417d",
+   "id": "d1133dd5-5a68-4287-a5db-35b618ab84c4",
    "name": "Leaf Diagnosed?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -540,7 +561,7 @@
    "parameters": {
     "jsCode": "// Logged without photo or names, and never sent to the farm manager.\nconst d = $json;\nreturn [{ json: { time: $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm'), source: 'website', field_id: '', crop: d.crop, healthy: d.healthy ? 'yes' : 'no', issue: d.issue, issue_ar: d.issue_ar,\n  type: d.type, severity: d.severity, confidence: d.confidence, summary: d.summary_ar, actions: d.actions_now.join(' | '), see_expert: d.see_expert ? 'yes' : 'no' } }];"
    },
-   "id": "dfefd682-1ed1-4696-9ef5-3a2129355625",
+   "id": "e3527a99-c635-4c36-8e69-bdd220561ac9",
    "name": "Website Diagnosis Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -574,7 +595,7 @@
      "useAppend": true
     }
    },
-   "id": "d952e4fc-bd52-4c41-bb2f-5ec56102a46a",
+   "id": "5e759a5f-331b-40cc-8240-7217fe4b62be",
    "name": "Log Website Diagnosis",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -586,13 +607,16 @@
     "googleSheetsOAuth2Api": {
      "name": "Google Sheets account"
     }
-   }
+   },
+   "retryOnFail": true,
+   "maxTries": 4,
+   "waitBetweenTries": 15000
   },
   {
    "parameters": {
     "jsCode": "return [{ json: $('Diagnose Leaf').first().json }];"
    },
-   "id": "157f92b2-b223-441a-b0c7-3cc8277e46dc",
+   "id": "a09e694a-f39c-4c94-a14f-c10aeba515d2",
    "name": "Leaf Answer",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -616,7 +640,7 @@
      }
     }
    },
-   "id": "e1454797-4141-446f-9e09-89b8e78368ef",
+   "id": "498c1107-915a-44cf-bac9-4d279757ffac",
    "name": "Send Diagnosis",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -629,7 +653,7 @@
    "parameters": {
     "jsCode": "return [{ json: { ok: false, error: $json.error || 'The photo could not be checked.' } }];"
    },
-   "id": "69c8fef0-df28-4e75-ae1b-5db1037604b0",
+   "id": "8f706249-646c-442e-9bad-649d86949724",
    "name": "Leaf Problem",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -653,7 +677,7 @@
      }
     }
    },
-   "id": "291d98a9-0640-4b5f-8f55-0c5ecfb3d961",
+   "id": "6b0a9f93-a320-4b01-8c60-125943675a06",
    "name": "Send Leaf Problem",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -671,7 +695,7 @@
      "allowedOrigins": "https://omnyaatef22.github.io"
     }
    },
-   "id": "0e48ceba-225d-4138-9fb9-488e3648ee85",
+   "id": "108071aa-a34b-434b-8a85-887bd58700d5",
    "name": "Ask Request",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -679,7 +703,7 @@
     0,
     820
    ],
-   "webhookId": "f666da3c-158e-47c9-b821-ede07d5351c1"
+   "webhookId": "3eba4cad-ccd9-4969-8977-3bef42abd50e"
   },
   {
    "parameters": {
@@ -695,7 +719,7 @@
     },
     "options": {}
    },
-   "id": "962c3ef3-43b8-4c5c-abba-6fc11dc22212",
+   "id": "6306f7f0-8f9b-4212-b21b-14e7ec990013",
    "name": "Ask Fields",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -709,6 +733,9 @@
     }
    },
    "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 4,
+   "waitBetweenTries": 15000,
    "executeOnce": true
   },
   {
@@ -725,7 +752,7 @@
     },
     "options": {}
    },
-   "id": "9dbdd9b0-4ce5-4ccc-bceb-b5aa1f902d10",
+   "id": "dc6433aa-9298-43ce-b19a-4fd1e4489e62",
    "name": "Ask Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -739,13 +766,16 @@
     }
    },
    "alwaysOutputData": true,
+   "retryOnFail": true,
+   "maxTries": 4,
+   "waitBetweenTries": 15000,
    "executeOnce": true
   },
   {
    "parameters": {
     "jsCode": "// Protects the Gemini quota: at most 20 website questions per hour.\nconst st = $getWorkflowStaticData('global'), hour = $now.toFormat('yyyy-MM-dd-HH'), key = 'questions';\nif (st[key + '_h'] !== hour) { st[key + '_h'] = hour; st[key + '_n'] = 0; }\nif (st[key + '_n'] >= 20) return [{ json: { ok: false, error: 'The demo is busy right now. Please try again in an hour.' } }];\nst[key + '_n'] += 1;\nconst S = Object.fromEntries($('Ask Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\n// The AI agronomist answers with this farm's live soil, crop and salinity numbers in front of it.\nconst q = String(($('Ask Request').first().json.body || {}).question || '').trim().slice(0, 500);\nif (q.length < 4) return [{ json: { ok: false, error: 'Please write a question.' } }];\nconst fields = $('Ask Fields').all().map(i => i.json).filter(f => f.field_id).map(f => `${f.field_id} ${f.name}: ${f.crop}, ${f.stage}, ${f.area_feddan} feddan, ${f.irrigation}, ${f.soil}, soil moisture ${f.moisture}% (FC ${f.fc}, WP ${f.wp}), ${Math.max(0, Math.round((Number(f.fc) - Number(f.moisture)) / (Number(f.fc) - Number(f.wp)) * 100))}% of available water used (the planner irrigates at ${Math.round(Number(f.mad) * 100)}%), EC ${f.ec} dS/m (crop limit ${f.ec_max}), last irrigated ${f.last_irrigated}`).join('\\n');\nconst prompt = `You are the agronomist for ${S.farm_name || 'a farm'} in ${S.farm_place || 'Egypt'}. Live field data:\\n${fields}\\nThe farmer asks: «${q}»\nIrrigation timing is decided by the FAO-56 water balance above: a field needs water only when the share of available water used reaches the planner's limit. Do not contradict it; explain it. Answer in the language of the question (Arabic or English), in at most 120 words, practical and specific to these fields and to Egyptian conditions. Never give pesticide brand names; name active ingredients only and remind about label and pre-harvest interval. If the question is not about farming, politely say you only help with this farm.\nReturn only JSON: {\"answer\":\"\",\"fields\":[\"field ids you referred to\"]}`;\nreturn [{ json: { ok: true, q, body: { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.4, responseMimeType: 'application/json' } } } }];"
    },
-   "id": "7f0ffd39-8f1c-437a-87c8-23a7b9d067a1",
+   "id": "69f29da7-7270-4e07-a9c9-8cd0e636ee34",
    "name": "Build Question",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -765,7 +795,7 @@
      },
      "conditions": [
       {
-       "id": "5635a6e2-148d-4118-aa41-3ca297c92b90",
+       "id": "4877666f-2567-418c-9ea8-838da7c370c1",
        "leftValue": "={{ $json.ok }}",
        "rightValue": "",
        "operator": {
@@ -779,7 +809,7 @@
     },
     "options": {}
    },
-   "id": "3725c499-a2e4-418d-b008-2b9d07b4185b",
+   "id": "188b9042-1d4a-4cd9-876e-4f95ab874bf3",
    "name": "Question OK?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -801,7 +831,7 @@
      "timeout": 120000
     }
    },
-   "id": "1fe0dd12-8ce4-42a0-a2b1-e0374d6b1279",
+   "id": "c6b6655c-6776-452a-9506-0ca1c1f6d1e2",
    "name": "AI Agronomist",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -823,7 +853,7 @@
    "parameters": {
     "jsCode": "let a = {}; try { a = JSON.parse(($json.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('')); } catch (e) { a = {}; }\nif (!a.answer) return [{ json: { ok: false, error: 'The agronomist could not answer right now. Please try again.' } }];\nreturn [{ json: { ok: true, question: $('Build Question').first().json.q, answer: String(a.answer).slice(0, 1500), fields: (a.fields || []).slice(0, 6) } }];"
    },
-   "id": "464c05a8-41ad-40ff-b903-8c4d12e63a9f",
+   "id": "f1830c89-ca56-4ae4-980b-42f1cca7dd42",
    "name": "Agronomist Answer",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -847,7 +877,7 @@
      }
     }
    },
-   "id": "0bee7258-96ce-4785-97d2-febca5f056c0",
+   "id": "2e2cc755-0ee3-43e8-80cb-43bbd1dd2d18",
    "name": "Send Answer",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -860,7 +890,7 @@
    "parameters": {
     "jsCode": "return [{ json: { ok: false, error: $json.error } }];"
    },
-   "id": "750478a4-e14f-47c9-a507-97839f973ec5",
+   "id": "5d014cce-4cc1-4abc-9ed7-ae79a18ba47d",
    "name": "Question Problem",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -884,7 +914,7 @@
      }
     }
    },
-   "id": "60aa8d6e-bbfb-475d-984e-0994a4cbb877",
+   "id": "9457ad95-0120-4495-b642-64220bba73b3",
    "name": "Send Question Problem",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
