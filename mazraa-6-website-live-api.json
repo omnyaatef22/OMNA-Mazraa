@@ -1,0 +1,1256 @@
+{
+ "name": "Mazraa 6 · Website Live API",
+ "nodes": [
+  {
+   "parameters": {
+    "httpMethod": "GET",
+    "path": "mazraa-farm",
+    "responseMode": "responseNode",
+    "options": {
+     "allowedOrigins": "https://omnyaatef22.github.io"
+    }
+   },
+   "id": "c8b17b2a-94e1-469a-8a05-de3a659f6964",
+   "name": "Farm Request",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    0
+   ],
+   "webhookId": "20dab6a3-4e34-4f4e-9a83-aacdd9d71e1b"
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Settings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "b2694d86-51aa-4be4-85fb-d59599515c81",
+   "name": "Farm Settings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    220,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ 'https://api.open-meteo.com/v1/forecast?latitude=' + ($('Farm Settings').all().map(i => i.json).find(r => r.key === 'farm_lat')?.value || 30.40) + '&longitude=' + ($('Farm Settings').all().map(i => i.json).find(r => r.key === 'farm_lng')?.value || 30.35) + '&daily=et0_fao_evapotranspiration,precipitation_sum,precipitation_probability_max,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,weather_code&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=Africa%2FCairo&forecast_days=4' }}",
+    "options": {
+     "timeout": 20000
+    }
+   },
+   "id": "0f81855e-8d8f-4432-9b08-fb5a31a2e4e8",
+   "name": "Farm Forecast",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    440,
+    0
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Fields",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "d2a81d1a-158f-43b5-a760-ff678bc4b181",
+   "name": "Farm Fields",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    660,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Readings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "1b22690b-2b1e-4817-bc4b-4a6cfd6d9627",
+   "name": "Farm Readings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    880,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Decisions",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "b0eaaacc-2c77-4b43-b07a-55c613f50445",
+   "name": "Farm Decisions",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1100,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Diagnoses",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "82a3db28-01af-44a4-853f-f844e3f5dce9",
+   "name": "Farm Diagnoses",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1320,
+    0
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const S = Object.fromEntries($('Farm Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\nconst om = $('Farm Forecast').first().json || {}, dd = om.daily || {};\nconst wx = { ok: !!dd.time, days: dd.time || [], et0: dd.et0_fao_evapotranspiration || [4, 4, 4], rain: dd.precipitation_sum || [0, 0, 0], prob: dd.precipitation_probability_max || [0, 0, 0],\n  tmax: dd.temperature_2m_max || [24, 24, 24], tmin: dd.temperature_2m_min || [12, 12, 12], wind: dd.wind_speed_10m_max || [15, 15, 15], code: dd.weather_code || [], now: om.current || {} };\nconst num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\n\n// FAO-56 water balance: how much of the plant-available water is used, what the crop will use today, and whether rain will do the job.\nconst EFF = { drip: 0.9, pivot: 0.85, sprinkler: 0.75 };\nfunction decide(f, wx) {\n  const fc = num(f.fc), wp = num(f.wp), m = num(f.moisture), root = num(f.root_cm) * 10, kc = num(f.kc, 1), mad = num(f.mad, 0.5);\n  const eff = EFF[f.irrigation] || 0.8, area = num(f.area_feddan) * 4200, flow = Math.max(1, num(f.flow_m3h, 30));\n  const taw = (fc - wp) / 100 * root, dep = Math.max(0, (fc - m) / 100 * root), raw = mad * taw;\n  const etc = num(wx.et0[0]) * kc, etc1 = num(wx.et0[1]) * kc;\n  const rainEff = r => r >= 2 ? 0.8 * r : 0;\n  const rain24 = rainEff(num(wx.rain[0])) + 0.5 * rainEff(num(wx.rain[1]));\n  const salty = num(f.ec) > num(f.ec_max);\n  const tmax = num(wx.tmax[0]);\n  const base = { field_id: f.field_id, field: f.name, crop: f.crop, moisture: Number(m.toFixed(1)), depletion_pct: Math.round(dep / taw * 100), etc: Number(etc.toFixed(1)) };\n  const crit = m <= wp + 0.25 * (fc - wp);\n  if (dep + etc >= 0.9 * raw || crit) {\n    if (rain24 >= 0.7 * dep && !crit) return { ...base, action: 'skip', net_mm: 0, gross_mm: 0, m3: 0, minutes: 0, start_at: '',\n      reason: `Due for water (${base.depletion_pct}% used), but about ${rain24.toFixed(1)} mm of useful rain is forecast. Skipping saves water.` };\n    const net = (dep + etc) * (salty ? 1.15 : 1);\n    const gross = net / eff, m3 = gross / 1000 * area, minutes = Math.round(m3 / flow * 60);\n    const start = tmax >= 33 ? '05:00' : f.irrigation === 'sprinkler' ? '06:00' : '07:00';\n    return { ...base, action: 'irrigate', net_mm: Number(net.toFixed(1)), gross_mm: Number(gross.toFixed(1)), m3: Math.round(m3), minutes, start_at: start,\n      reason: `${base.depletion_pct}% of the available water is used (limit ${Math.round(mad * 100)}%). The crop will use ${etc.toFixed(1)} mm today.` +\n        (salty ? ` Salinity ${num(f.ec).toFixed(1)} dS/m is high, so 15% extra water leaches salts below the roots.` : '') +\n        (tmax >= 33 ? ` Hot day (${tmax}°C): water early to cut evaporation.` : f.irrigation === 'sprinkler' && num(wx.wind[0]) > 25 ? ' Windy: sprinkler losses will be higher.' : '') };\n  }\n  const days = Math.max(1, Math.floor((raw - dep) / Math.max(0.5, (etc + etc1) / 2)));\n  return { ...base, action: 'wait', net_mm: 0, gross_mm: 0, m3: 0, minutes: 0, start_at: '',\n    reason: `Only ${base.depletion_pct}% of the available water is used. Next irrigation in about ${days} day${days > 1 ? 's' : ''}.` };\n}\n\n// Everything the website shows. No tokens, emails or device keys.\nconst fields = $('Farm Fields').all().map(i => i.json).filter(f => f.field_id);\nconst now = $now.setZone('Africa/Cairo'), cut = now.minus({ hours: 48 });\nconst rd = $('Farm Readings').all().map(i => i.json).filter(r => r.field_id);\nconst series = Object.fromEntries(fields.map(f => [f.field_id, rd.filter(r => r.field_id === f.field_id).slice(-30).map(r => [String(r.time), Number(r.moisture), r.source])]));\nconst dec = $('Farm Decisions').all().map(i => i.json).filter(d => d.decision_id && !['replaced'].includes(d.status));\nconst latest = Object.fromEntries(fields.map(f => { const d = dec.filter(x => x.field_id === f.field_id).pop(); return [f.field_id, d ? { date: d.date, action: d.action, status: d.status, m3: Number(d.m3) || 0, minutes: Number(d.minutes) || 0, start_at: d.start_at, reason: d.reason, tip: d.ai_note, tip_ar: d.ai_note_ar } : null]; }));\nconst week = now.minus({ days: 7 }).toFormat('yyyy-MM-dd');\nconst used = dec.filter(d => String(d.date) >= week && d.status === 'done').reduce((s, d) => s + num(d.m3), 0);\nconst fixed = fields.reduce((s, f) => s + num(S.baseline_mm_day, 5) * num(f.kc, 1) / 1000 * num(f.area_feddan) * 4200 * 7, 0);\nconst dx = $('Farm Diagnoses').all().map(i => i.json).filter(d => d.time).slice(-6).reverse().map(d => ({ time: d.time, field_id: d.field_id, crop: d.crop, issue: d.issue, issue_ar: d.issue_ar, severity: d.severity, source: String(d.source).startsWith('website') ? 'website' : 'scout' }));\nreturn [{ json: { ok: true, updated: now.toFormat('yyyy-MM-dd HH:mm'), farm: { name: S.farm_name, place: S.farm_place, lat: Number(S.farm_lat), lng: Number(S.farm_lng) },\n  weather: { ok: wx.ok, days: wx.days, et0: wx.et0, rain: wx.rain, prob: wx.prob, tmax: wx.tmax, tmin: wx.tmin, wind: wx.wind, code: wx.code, now: wx.now },\n  fields: fields.map(f => ({ id: f.field_id, name: f.name, crop: f.crop, stage: f.stage, feddan: num(f.area_feddan), irrigation: f.irrigation, soil: f.soil, kc: num(f.kc),\n    fc: num(f.fc), wp: num(f.wp), mad: num(f.mad), root_cm: num(f.root_cm), ec_max: num(f.ec_max), flow: num(f.flow_m3h), valve: f.valve, sensor: f.sensor,\n    map: [num(f.map_x), num(f.map_y), num(f.map_w), num(f.map_h)], moisture: num(f.moisture), soil_temp: num(f.soil_temp), ec: num(f.ec), battery: num(f.battery),\n    updated_at: f.updated_at, last_irrigated: f.last_irrigated, decision: latest[f.field_id], now: decide(f, wx) })),\n  series, week: { used: Math.round(used), fixed: Math.round(fixed) }, diagnoses: dx } }];"
+   },
+   "id": "16a35aff-9c11-487a-9814-6be9be214d92",
+   "name": "Build Farm Board",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1540,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ $json }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   },
+   "id": "4ef9a53d-e489-4f0e-b032-a6fcb901240b",
+   "name": "Send Farm",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    1760,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "mazraa-whatif",
+    "responseMode": "responseNode",
+    "options": {
+     "allowedOrigins": "https://omnyaatef22.github.io"
+    }
+   },
+   "id": "5340980a-8ece-41a5-bd7e-422dc77a4bea",
+   "name": "What If Request",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    260
+   ],
+   "webhookId": "597f88d1-ce7f-4d62-8b7d-acdd3587dd3f"
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Settings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "18bd93be-d304-43d8-b168-6fd21592a429",
+   "name": "What If Settings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    220,
+    260
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "method": "GET",
+    "url": "={{ 'https://api.open-meteo.com/v1/forecast?latitude=' + ($('What If Settings').all().map(i => i.json).find(r => r.key === 'farm_lat')?.value || 30.40) + '&longitude=' + ($('What If Settings').all().map(i => i.json).find(r => r.key === 'farm_lng')?.value || 30.35) + '&daily=et0_fao_evapotranspiration,precipitation_sum,precipitation_probability_max,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,weather_code&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=Africa%2FCairo&forecast_days=4' }}",
+    "options": {
+     "timeout": 20000
+    }
+   },
+   "id": "c4b09a68-0960-433d-8075-b89038e42259",
+   "name": "What If Forecast",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    440,
+    260
+   ],
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Fields",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "5f1d8140-e7fa-470d-ad1e-01aa7b69f7dc",
+   "name": "What If Fields",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    660,
+    260
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const om = $('What If Forecast').first().json || {}, dd = om.daily || {};\nconst wx = { ok: !!dd.time, days: dd.time || [], et0: dd.et0_fao_evapotranspiration || [4, 4, 4], rain: dd.precipitation_sum || [0, 0, 0], prob: dd.precipitation_probability_max || [0, 0, 0],\n  tmax: dd.temperature_2m_max || [24, 24, 24], tmin: dd.temperature_2m_min || [12, 12, 12], wind: dd.wind_speed_10m_max || [15, 15, 15], code: dd.weather_code || [], now: om.current || {} };\nconst num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\n\n// FAO-56 water balance: how much of the plant-available water is used, what the crop will use today, and whether rain will do the job.\nconst EFF = { drip: 0.9, pivot: 0.85, sprinkler: 0.75 };\nfunction decide(f, wx) {\n  const fc = num(f.fc), wp = num(f.wp), m = num(f.moisture), root = num(f.root_cm) * 10, kc = num(f.kc, 1), mad = num(f.mad, 0.5);\n  const eff = EFF[f.irrigation] || 0.8, area = num(f.area_feddan) * 4200, flow = Math.max(1, num(f.flow_m3h, 30));\n  const taw = (fc - wp) / 100 * root, dep = Math.max(0, (fc - m) / 100 * root), raw = mad * taw;\n  const etc = num(wx.et0[0]) * kc, etc1 = num(wx.et0[1]) * kc;\n  const rainEff = r => r >= 2 ? 0.8 * r : 0;\n  const rain24 = rainEff(num(wx.rain[0])) + 0.5 * rainEff(num(wx.rain[1]));\n  const salty = num(f.ec) > num(f.ec_max);\n  const tmax = num(wx.tmax[0]);\n  const base = { field_id: f.field_id, field: f.name, crop: f.crop, moisture: Number(m.toFixed(1)), depletion_pct: Math.round(dep / taw * 100), etc: Number(etc.toFixed(1)) };\n  const crit = m <= wp + 0.25 * (fc - wp);\n  if (dep + etc >= 0.9 * raw || crit) {\n    if (rain24 >= 0.7 * dep && !crit) return { ...base, action: 'skip', net_mm: 0, gross_mm: 0, m3: 0, minutes: 0, start_at: '',\n      reason: `Due for water (${base.depletion_pct}% used), but about ${rain24.toFixed(1)} mm of useful rain is forecast. Skipping saves water.` };\n    const net = (dep + etc) * (salty ? 1.15 : 1);\n    const gross = net / eff, m3 = gross / 1000 * area, minutes = Math.round(m3 / flow * 60);\n    const start = tmax >= 33 ? '05:00' : f.irrigation === 'sprinkler' ? '06:00' : '07:00';\n    return { ...base, action: 'irrigate', net_mm: Number(net.toFixed(1)), gross_mm: Number(gross.toFixed(1)), m3: Math.round(m3), minutes, start_at: start,\n      reason: `${base.depletion_pct}% of the available water is used (limit ${Math.round(mad * 100)}%). The crop will use ${etc.toFixed(1)} mm today.` +\n        (salty ? ` Salinity ${num(f.ec).toFixed(1)} dS/m is high, so 15% extra water leaches salts below the roots.` : '') +\n        (tmax >= 33 ? ` Hot day (${tmax}°C): water early to cut evaporation.` : f.irrigation === 'sprinkler' && num(wx.wind[0]) > 25 ? ' Windy: sprinkler losses will be higher.' : '') };\n  }\n  const days = Math.max(1, Math.floor((raw - dep) / Math.max(0.5, (etc + etc1) / 2)));\n  return { ...base, action: 'wait', net_mm: 0, gross_mm: 0, m3: 0, minutes: 0, start_at: '',\n    reason: `Only ${base.depletion_pct}% of the available water is used. Next irrigation in about ${days} day${days > 1 ? 's' : ''}.` };\n}\n\n// The same decision code as the morning planner, with the visitor's weather and soil changes. Nothing is saved.\nconst b = $('What If Request').first().json.body || {};\nconst clamp = (v, lo, hi, d) => Math.max(lo, Math.min(hi, num(v, d)));\nconst w2 = { ...wx, et0: [...wx.et0], rain: [...wx.rain], tmax: [...wx.tmax], wind: [...wx.wind] };\nif (b.tmax !== undefined && b.tmax !== '') { const t = clamp(b.tmax, 5, 50, wx.tmax[0]); w2.et0[0] = Number((num(wx.et0[0]) * (1 + (t - num(wx.tmax[0])) * 0.035)).toFixed(2)); w2.tmax[0] = t; }\nif (b.rain !== undefined && b.rain !== '') { w2.rain[0] = clamp(b.rain, 0, 80, 0); w2.rain[1] = clamp(b.rain, 0, 80, 0) / 2; }\nif (b.wind !== undefined && b.wind !== '') w2.wind[0] = clamp(b.wind, 0, 90, wx.wind[0]);\nconst dry = clamp(b.dry, -5, 5, 0);\nconst fields = $('What If Fields').all().map(i => i.json).filter(f => f.field_id).map(f => ({ ...f, moisture: num(f.moisture) - dry }));\nconst out = fields.map(f => decide(f, w2));\nreturn [{ json: { ok: true, weather: { tmax: w2.tmax[0], et0: w2.et0[0], rain: w2.rain[0], wind: w2.wind[0] }, decisions: out,\n  total_m3: out.reduce((s, d) => s + d.m3, 0) } }];"
+   },
+   "id": "6cbf1832-94c0-4289-9488-ff0f17885dad",
+   "name": "Run What If",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    260
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ $json }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   },
+   "id": "5f85363d-b0f1-47e0-ae51-953968b2acdd",
+   "name": "Send What If",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    1100,
+    260
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "mazraa-leaf-check",
+    "responseMode": "responseNode",
+    "options": {
+     "allowedOrigins": "https://omnyaatef22.github.io"
+    }
+   },
+   "id": "82910185-ada9-4f32-8005-d8d1a0220a3a",
+   "name": "Leaf Request",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    520
+   ],
+   "webhookId": "4d12d957-7b6d-44b7-9ce9-d63407e1529e"
+  },
+  {
+   "parameters": {
+    "jsCode": "// Protects the Gemini quota: at most 15 website photos per hour.\nconst st = $getWorkflowStaticData('global'), hour = $now.toFormat('yyyy-MM-dd-HH'), key = 'photos';\nif (st[key + '_h'] !== hour) { st[key + '_h'] = hour; st[key + '_n'] = 0; }\nif (st[key + '_n'] >= 15) return [{ json: { ok: false, error: 'The demo is busy right now. Please try again in an hour.' } }];\nst[key + '_n'] += 1;\n\nconst b = $json.body || {};\nreturn [{ json: { ok: true, image_b64: String(b.image || ''), mime: String(b.mime || 'image/jpeg'), crop: String(b.crop || '').slice(0, 60), note: String(b.note || '').slice(0, 300) } }];"
+   },
+   "id": "8568a6d9-472b-41ed-87e8-0b7effd1c57b",
+   "name": "Check Leaf Upload",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    520
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "6eb14e91-3248-4195-b12e-45c9f95865c2",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "fcff5697-545c-440f-9068-4933d7e241ce",
+   "name": "Leaf Allowed?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    440,
+    520
+   ]
+  },
+  {
+   "parameters": {
+    "workflowId": {
+     "__rl": true,
+     "value": "YOUR_LEAF_WORKFLOW_ID",
+     "mode": "id"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "image_b64": "={{ $json.image_b64 }}",
+      "mime": "={{ $json.mime }}",
+      "crop_hint": "={{ $json.crop }}",
+      "note": "={{ $json.note }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "image_b64",
+       "displayName": "image_b64",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "mime",
+       "displayName": "mime",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "crop_hint",
+       "displayName": "crop_hint",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "note",
+       "displayName": "note",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   },
+   "id": "5d2b9d16-90ac-4f5f-bfef-6906fb0219d4",
+   "name": "Diagnose Leaf",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.3,
+   "position": [
+    660,
+    460
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "8f5cd5e5-4718-4633-84b4-1ccb7f78bf83",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "580bbf7a-de5b-426b-aacd-2a733c3983a7",
+   "name": "Leaf Diagnosed?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    880,
+    460
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "// Logged without photo or names, and never sent to the farm manager.\nconst d = $json;\nreturn [{ json: { time: $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm'), source: 'website', field_id: '', crop: d.crop, healthy: d.healthy ? 'yes' : 'no', issue: d.issue, issue_ar: d.issue_ar,\n  type: d.type, severity: d.severity, confidence: d.confidence, summary: d.summary_ar, actions: d.actions_now.join(' | '), see_expert: d.see_expert ? 'yes' : 'no' } }];"
+   },
+   "id": "377274bb-b7a6-4a51-b79f-4c7c5cbfd5a4",
+   "name": "Website Diagnosis Row",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    400
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Diagnoses",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "options": {
+     "useAppend": true
+    }
+   },
+   "id": "f8948e2f-e708-453b-830e-4a64c3e8c31b",
+   "name": "Log Website Diagnosis",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1320,
+    400
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{ json: $('Diagnose Leaf').first().json }];"
+   },
+   "id": "ce28cefd-4fd8-43d7-ae1b-9d4f006de7f9",
+   "name": "Leaf Answer",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1540,
+    400
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ $json }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   },
+   "id": "fbebafe2-e4fa-46d7-a05c-aa4b65b79f24",
+   "name": "Send Diagnosis",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    1760,
+    400
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{ json: { ok: false, error: $json.error || 'The photo could not be checked.' } }];"
+   },
+   "id": "1f832584-ff7d-4dcb-96a8-0c1fc7d8ea28",
+   "name": "Leaf Problem",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    600
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ $json }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   },
+   "id": "b9cbbc19-faab-40d4-a6e0-e000c7a87ee1",
+   "name": "Send Leaf Problem",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    1320,
+    600
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "mazraa-ask",
+    "responseMode": "responseNode",
+    "options": {
+     "allowedOrigins": "https://omnyaatef22.github.io"
+    }
+   },
+   "id": "5fb9e57c-242a-4a52-bde5-6b996bf51720",
+   "name": "Ask Request",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    820
+   ],
+   "webhookId": "59d22f60-d38e-448d-a7be-ad2647385344"
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Fields",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "b58761f6-4c40-49d4-a46a-cc6aa12d204c",
+   "name": "Ask Fields",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    220,
+    820
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Settings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "690a41c0-e3ae-4336-ba58-2bcaadb7b981",
+   "name": "Ask Settings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    440,
+    820
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "// Protects the Gemini quota: at most 20 website questions per hour.\nconst st = $getWorkflowStaticData('global'), hour = $now.toFormat('yyyy-MM-dd-HH'), key = 'questions';\nif (st[key + '_h'] !== hour) { st[key + '_h'] = hour; st[key + '_n'] = 0; }\nif (st[key + '_n'] >= 20) return [{ json: { ok: false, error: 'The demo is busy right now. Please try again in an hour.' } }];\nst[key + '_n'] += 1;\nconst S = Object.fromEntries($('Ask Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\n// The AI agronomist answers with this farm's live soil, crop and salinity numbers in front of it.\nconst q = String(($json.body || {}).question || '').trim().slice(0, 500);\nif (q.length < 4) return [{ json: { ok: false, error: 'Please write a question.' } }];\nconst fields = $('Ask Fields').all().map(i => i.json).filter(f => f.field_id).map(f => `${f.field_id} ${f.name}: ${f.crop}, ${f.stage}, ${f.area_feddan} feddan, ${f.irrigation}, ${f.soil}, soil moisture ${f.moisture}% (FC ${f.fc}, WP ${f.wp}), EC ${f.ec} dS/m (limit ${f.ec_max}), last irrigated ${f.last_irrigated}`).join('\\n');\nconst prompt = `You are the agronomist for ${S.farm_name || 'a farm'} in ${S.farm_place || 'Egypt'}. Live field data:\\n${fields}\\nThe farmer asks: «${q}»\nAnswer in the language of the question (Arabic or English), in at most 120 words, practical and specific to these fields and to Egyptian conditions. Never give pesticide brand names; name active ingredients only and remind about label and pre-harvest interval. If the question is not about farming, politely say you only help with this farm.\nReturn only JSON: {\"answer\":\"\",\"fields\":[\"field ids you referred to\"]}`;\nreturn [{ json: { ok: true, q, body: { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.4, responseMimeType: 'application/json' } } } }];"
+   },
+   "id": "991a5df3-85d6-4d4b-ba90-d754250ca724",
+   "name": "Build Question",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    660,
+    820
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "658d5478-35ae-46be-acec-333392746ee4",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "0e11d23a-7dea-4e96-90f4-91927b9e0d9f",
+   "name": "Question OK?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    880,
+    820
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "googlePalmApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.body) }}",
+    "options": {
+     "timeout": 120000
+    }
+   },
+   "id": "2832bb40-dd54-4452-b463-ace7754a074b",
+   "name": "AI Agronomist",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1100,
+    760
+   ],
+   "credentials": {
+    "googlePalmApi": {
+     "name": "Google Gemini(PaLM) Api account"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 4000,
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "jsCode": "let a = {}; try { a = JSON.parse(($json.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('')); } catch (e) { a = {}; }\nif (!a.answer) return [{ json: { ok: false, error: 'The agronomist could not answer right now. Please try again.' } }];\nreturn [{ json: { ok: true, question: $('Build Question').first().json.q, answer: String(a.answer).slice(0, 1500), fields: (a.fields || []).slice(0, 6) } }];"
+   },
+   "id": "f39e9807-15b2-4fc1-b4a6-01e62d4c7a64",
+   "name": "Agronomist Answer",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1320,
+    760
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ $json }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   },
+   "id": "ccd9deab-6ca4-4dfb-9742-24f1872f03e4",
+   "name": "Send Answer",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    1540,
+    760
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "return [{ json: { ok: false, error: $json.error } }];"
+   },
+   "id": "26230ffa-f325-4016-9f70-e8aad61b14d8",
+   "name": "Question Problem",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    920
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ $json }}",
+    "options": {
+     "responseHeaders": {
+      "entries": [
+       {
+        "name": "Cache-Control",
+        "value": "no-store"
+       }
+      ]
+     }
+    }
+   },
+   "id": "066eadc0-71a0-4c3b-9a4f-186f761c7390",
+   "name": "Send Question Problem",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    1320,
+    920
+   ]
+  }
+ ],
+ "connections": {
+  "Farm Request": {
+   "main": [
+    [
+     {
+      "node": "Farm Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Farm Settings": {
+   "main": [
+    [
+     {
+      "node": "Farm Forecast",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Farm Forecast": {
+   "main": [
+    [
+     {
+      "node": "Farm Fields",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Farm Fields": {
+   "main": [
+    [
+     {
+      "node": "Farm Readings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Farm Readings": {
+   "main": [
+    [
+     {
+      "node": "Farm Decisions",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Farm Decisions": {
+   "main": [
+    [
+     {
+      "node": "Farm Diagnoses",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Farm Diagnoses": {
+   "main": [
+    [
+     {
+      "node": "Build Farm Board",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build Farm Board": {
+   "main": [
+    [
+     {
+      "node": "Send Farm",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "What If Request": {
+   "main": [
+    [
+     {
+      "node": "What If Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "What If Settings": {
+   "main": [
+    [
+     {
+      "node": "What If Forecast",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "What If Forecast": {
+   "main": [
+    [
+     {
+      "node": "What If Fields",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "What If Fields": {
+   "main": [
+    [
+     {
+      "node": "Run What If",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Run What If": {
+   "main": [
+    [
+     {
+      "node": "Send What If",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Leaf Request": {
+   "main": [
+    [
+     {
+      "node": "Check Leaf Upload",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Check Leaf Upload": {
+   "main": [
+    [
+     {
+      "node": "Leaf Allowed?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Leaf Allowed?": {
+   "main": [
+    [
+     {
+      "node": "Diagnose Leaf",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Leaf Problem",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Diagnose Leaf": {
+   "main": [
+    [
+     {
+      "node": "Leaf Diagnosed?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Leaf Diagnosed?": {
+   "main": [
+    [
+     {
+      "node": "Website Diagnosis Row",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Leaf Problem",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Website Diagnosis Row": {
+   "main": [
+    [
+     {
+      "node": "Log Website Diagnosis",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Log Website Diagnosis": {
+   "main": [
+    [
+     {
+      "node": "Leaf Answer",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Leaf Answer": {
+   "main": [
+    [
+     {
+      "node": "Send Diagnosis",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Leaf Problem": {
+   "main": [
+    [
+     {
+      "node": "Send Leaf Problem",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ask Request": {
+   "main": [
+    [
+     {
+      "node": "Ask Fields",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ask Fields": {
+   "main": [
+    [
+     {
+      "node": "Ask Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ask Settings": {
+   "main": [
+    [
+     {
+      "node": "Build Question",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Build Question": {
+   "main": [
+    [
+     {
+      "node": "Question OK?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Question OK?": {
+   "main": [
+    [
+     {
+      "node": "AI Agronomist",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Question Problem",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "AI Agronomist": {
+   "main": [
+    [
+     {
+      "node": "Agronomist Answer",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Agronomist Answer": {
+   "main": [
+    [
+     {
+      "node": "Send Answer",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Question Problem": {
+   "main": [
+    [
+     {
+      "node": "Send Question Problem",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Africa/Cairo",
+  "callerPolicy": "workflowsFromSameOwner"
+ },
+ "pinData": {}
+}

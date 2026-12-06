@@ -1,0 +1,981 @@
+{
+ "name": "Mazraa 5 · Scout Form, Reports & Errors",
+ "nodes": [
+  {
+   "parameters": {
+    "formTitle": "Mazraa · Leaf Doctor",
+    "formDescription": "Photograph one affected leaf up close, in daylight. The AI names the likely problem and what to do; serious cases reach the farm manager.",
+    "formFields": {
+     "values": [
+      {
+       "fieldLabel": "Field",
+       "fieldType": "dropdown",
+       "fieldName": "field",
+       "requiredField": true,
+       "fieldOptions": {
+        "values": [
+         {
+          "option": "F1 · North Pivot (Wheat)"
+         },
+         {
+          "option": "F2 · East Block (Potato)"
+         },
+         {
+          "option": "F3 · Greenhouse 1 (Tomato)"
+         },
+         {
+          "option": "F4 · Orchard (Navel orange)"
+         },
+         {
+          "option": "F5 · South Strip (Onion)"
+         },
+         {
+          "option": "F6 · West Paddock (Berseem (clover))"
+         }
+        ]
+       }
+      },
+      {
+       "fieldLabel": "Photo",
+       "fieldType": "file",
+       "fieldName": "photo",
+       "multipleFiles": false,
+       "acceptFileTypes": ".jpg,.jpeg,.png,.webp",
+       "requiredField": true
+      },
+      {
+       "fieldLabel": "What did you notice? (optional)",
+       "fieldType": "textarea",
+       "fieldName": "note"
+      },
+      {
+       "fieldLabel": "Your name",
+       "fieldName": "scout",
+       "requiredField": true
+      }
+     ]
+    },
+    "responseMode": "lastNode",
+    "options": {
+     "path": "mazraa-leaf",
+     "appendAttribution": false
+    }
+   },
+   "id": "afa18819-a854-477d-9318-23a56b377a87",
+   "name": "Scout a Plant (Form)",
+   "type": "n8n-nodes-base.formTrigger",
+   "typeVersion": 2.5,
+   "position": [
+    0,
+    0
+   ],
+   "webhookId": "bedaf8bd-4d61-4126-8f77-d12f906447e0"
+  },
+  {
+   "parameters": {
+    "jsCode": "const bin = $input.first().binary || {}, key = Object.keys(bin)[0];\nconst field = String($json.field || ''), id = field.split(' · ')[0], crop = (field.match(/\\(([^)]+)\\)\\s*$/) || [])[1] || '';\nif (!key) return [{ json: { image_b64: '', mime: '', field_id: id, crop, note: $json.note || '', scout: $json.scout } }];\nconst buf = await this.helpers.getBinaryDataBuffer(0, key);\nreturn [{ json: { image_b64: buf.toString('base64'), mime: bin[key].mimeType || 'image/jpeg', field_id: id, crop, note: $json.note || '', scout: $json.scout } }];"
+   },
+   "id": "1772e78c-3581-4212-8e65-1f4de13546cd",
+   "name": "Read Photo",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "workflowId": {
+     "__rl": true,
+     "value": "YOUR_LEAF_WORKFLOW_ID",
+     "mode": "id"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "image_b64": "={{ $json.image_b64 }}",
+      "mime": "={{ $json.mime }}",
+      "crop_hint": "={{ $json.crop }}",
+      "note": "={{ $json.note }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "image_b64",
+       "displayName": "image_b64",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "mime",
+       "displayName": "mime",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "crop_hint",
+       "displayName": "crop_hint",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "note",
+       "displayName": "note",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "once",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   },
+   "id": "ca6cc8f1-064e-4b6f-b018-bf7bdd7d2eec",
+   "name": "Diagnose",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.3,
+   "position": [
+    440,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "3768ca50-2d22-4831-8ba7-5a6f530947ed",
+       "leftValue": "={{ $json.ok }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "1d4663c8-3fc8-4b50-8430-c9e9ac843d19",
+   "name": "Diagnosed?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    660,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const d = $json, i = $('Read Photo').first().json;\nreturn [{ json: { time: $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm'), source: 'scout: ' + String(i.scout || '').slice(0, 40), field_id: i.field_id, crop: d.crop || i.crop,\n  healthy: d.healthy ? 'yes' : 'no', issue: d.issue, issue_ar: d.issue_ar, type: d.type, severity: d.severity, confidence: d.confidence,\n  summary: d.summary_ar, actions: d.actions_now.join(' | '), see_expert: d.see_expert ? 'yes' : 'no' } }];"
+   },
+   "id": "3888fb61-5657-45b4-a45f-051eb42af3ff",
+   "name": "Diagnosis Row",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    -60
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Diagnoses",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "options": {
+     "useAppend": true
+    }
+   },
+   "id": "a3cd199e-16f5-4685-a069-c3bdad6a2ae4",
+   "name": "Save Diagnosis",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1100,
+    -60
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Settings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "caec7ffd-3288-4167-bcf1-d11f8ef5a908",
+   "name": "Scout Settings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    1320,
+    -60
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "a3b1baad-53f5-40f7-bf24-92ecc0fc18dc",
+       "leftValue": "={{ ['high','medium'].includes($('Diagnose').first().json.severity) || $('Diagnose').first().json.see_expert }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "a4b81921-f7bd-4656-b286-1d9ae1e3e86a",
+   "name": "Serious?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    1540,
+    -60
+   ]
+  },
+  {
+   "parameters": {
+    "sendTo": "={{ $('Scout Settings').all().map(i => i.json).find(r => r.key === 'manager_email')?.value }}",
+    "subject": "={{ '🍃 ' + $('Diagnose').first().json.issue + ' on ' + $('Diagnosis Row').first().json.field_id + ' (' + $('Diagnose').first().json.severity + ')' }}",
+    "emailType": "html",
+    "message": "={{ '<div style=\"font-family:Arial,sans-serif\"><h2>🍃 ' + $('Diagnose').first().json.issue + ' · ' + $('Diagnose').first().json.issue_ar + '</h2><p>Field ' + $('Diagnosis Row').first().json.field_id + ' · ' + $('Diagnose').first().json.crop + ' · severity <b>' + $('Diagnose').first().json.severity + '</b> · confidence ' + $('Diagnose').first().json.confidence + '%</p><p><b>Do now:</b><br>' + $('Diagnose').first().json.actions_now.join('<br>') + '</p>' + ($('Diagnose').first().json.spray_note ? '<p><b>Spray note:</b> ' + $('Diagnose').first().json.spray_note + '</p>' : '') + ($('Diagnose').first().json.see_expert ? '<p>⚠️ An agronomist should look at this field.</p>' : '') + '<p>Reported by ' + $('Read Photo').first().json.scout + '</p></div>' }}",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "1a034f1a-fbbb-4597-abd1-cd6c66384aa6",
+   "name": "Email Manager",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.1,
+   "position": [
+    1760,
+    -120
+   ],
+   "credentials": {
+    "gmailOAuth2": {
+     "name": "Gmail account"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "operation": "completion",
+    "completionTitle": "={{ ($('Diagnose').first().json.healthy ? '✅ ' : '🍃 ') + $('Diagnose').first().json.issue + ' · ' + $('Diagnose').first().json.triage }}",
+    "completionMessage": "={{ $('Diagnose').first().json.summary_ar + ' · ' + $('Diagnose').first().json.actions_now.join(' · ') }}",
+    "options": {}
+   },
+   "id": "40c160d8-9d19-4da1-930a-e0dcd3a2aaf9",
+   "name": "Show Diagnosis",
+   "type": "n8n-nodes-base.form",
+   "typeVersion": 2.5,
+   "position": [
+    1760,
+    40
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "completion",
+    "completionTitle": "Photo not diagnosed",
+    "completionMessage": "={{ $json.error }}",
+    "options": {}
+   },
+   "id": "d4337dbb-84d9-4155-896c-be8c23fb8fb2",
+   "name": "Show Photo Problem",
+   "type": "n8n-nodes-base.form",
+   "typeVersion": 2.5,
+   "position": [
+    880,
+    120
+   ]
+  },
+  {
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "weeks",
+       "triggerAtDay": [
+        0
+       ],
+       "triggerAtHour": 8
+      }
+     ]
+    }
+   },
+   "id": "ec433a5c-0f53-40ca-981a-85fe14bd18d6",
+   "name": "Sunday 08:00",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.3,
+   "position": [
+    0,
+    380
+   ]
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Decisions",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "7668813d-69df-4626-b55f-591f3ee7f47d",
+   "name": "Report Decisions",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    220,
+    380
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Fields",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "561bcbbc-f4bc-4b6e-a242-dff5c6218a77",
+   "name": "Report Fields",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    440,
+    380
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Diagnoses",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "0ce75f04-5af7-449c-9057-d6e163c7b031",
+   "name": "Report Diagnoses",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    660,
+    380
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Settings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "8fd71d70-0cf2-4508-a6ef-00a6bde59bcd",
+   "name": "Report Settings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    880,
+    380
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "jsCode": "const S = Object.fromEntries($('Report Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\n\n// Water actually applied versus a fixed daily schedule, per field, plus skipped irrigations and plant health.\nconst today = $now.setZone('Africa/Cairo').startOf('day'), from = today.minus({ days: 7 }).toFormat('yyyy-MM-dd');\nconst dec = $('Report Decisions').all().map(i => i.json).filter(d => d.decision_id && String(d.date) >= from);\nconst fields = $('Report Fields').all().map(i => i.json).filter(f => f.field_id);\nconst base = num(S.baseline_mm_day, 5), price = num(S.water_cost_egp_m3, 1.8);\nconst per = fields.map(f => { const mine = dec.filter(d => d.field_id === f.field_id);\n  const used = mine.filter(d => d.status === 'done').reduce((s, d) => s + num(d.m3), 0);\n  const fixed = Math.round(base * num(f.kc, 1) / 1000 * num(f.area_feddan) * 4200 * 7);\n  return { name: f.name, crop: f.crop, used: Math.round(used), fixed, skipped: mine.filter(d => d.action === 'skip' || d.status === 'skipped').length, moisture: f.moisture }; });\nconst used = per.reduce((s, p) => s + p.used, 0), fixed = per.reduce((s, p) => s + p.fixed, 0), saved = Math.max(0, fixed - used);\nconst dx = $('Report Diagnoses').all().map(i => i.json).filter(d => String(d.time) >= from);\nconst sick = dx.filter(d => d.healthy !== 'yes');\nconst esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:680px\"><h2>🌾 Weekly water report · ${esc(S.farm_name)}</h2>\n<p><b>${used.toLocaleString('en')} m³</b> applied vs <b>${fixed.toLocaleString('en')} m³</b> on a fixed ${base} mm/day schedule · saved <b>${saved.toLocaleString('en')} m³</b> (${fixed ? Math.round(saved / fixed * 100) : 0}%) ≈ <b>${Math.round(saved * price).toLocaleString('en')} EGP</b> in pumping.</p>\n<table style=\"border-collapse:collapse;width:100%\">${per.map(p => `<tr><td style=\"padding:6px;border-bottom:1px solid #eee\"><b>${esc(p.name)}</b><br><small>${esc(p.crop)}</small></td><td style=\"padding:6px;border-bottom:1px solid #eee\">${p.used} / ${p.fixed} m³</td><td style=\"padding:6px;border-bottom:1px solid #eee\">${p.skipped} skipped</td><td style=\"padding:6px;border-bottom:1px solid #eee\">soil ${p.moisture}%</td></tr>`).join('')}</table>\n<p><b>Plant health:</b> ${dx.length} photos checked · ${sick.length} problems${sick.length ? ': ' + sick.slice(0, 6).map(d => esc(d.issue) + ' (' + esc(d.field_id) + ', ' + esc(d.severity) + ')').join(', ') : ''}.</p></div>`;\nreturn [{ json: { html, to: S.manager_email, chat: S.telegram_chat_id || '', tg: `🌾 <b>Week:</b> ${used} m³ used · ${saved} m³ saved (${fixed ? Math.round(saved / fixed * 100) : 0}%) · ${sick.length} plant problems` } }];"
+   },
+   "id": "c1748167-8276-4132-b88d-208621f58149",
+   "name": "Weekly Water Report",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    380
+   ]
+  },
+  {
+   "parameters": {
+    "sendTo": "={{ $json.to }}",
+    "subject": "🌾 Weekly water report",
+    "emailType": "html",
+    "message": "={{ $json.html }}",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "e333898e-dcfc-47b3-b2f6-aeed1fb418fd",
+   "name": "Email Water Report",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.1,
+   "position": [
+    1320,
+    380
+   ],
+   "credentials": {
+    "gmailOAuth2": {
+     "name": "Gmail account"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "9e252d9a-ac7c-4dd6-a774-aebdfe9a9525",
+       "leftValue": "={{ !!$('Weekly Water Report').first().json.chat }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   },
+   "id": "2a65ff27-aedb-4216-8256-f64684c7a8d6",
+   "name": "Telegram Set?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    1540,
+    380
+   ]
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('Weekly Water Report').first().json.chat }}",
+    "text": "={{ $('Weekly Water Report').first().json.tg }}",
+    "additionalFields": {
+     "appendAttribution": false,
+     "parse_mode": "HTML"
+    }
+   },
+   "id": "0fa9d14d-c6d8-4504-97d1-9cc5b1e2c8f4",
+   "name": "Report on Telegram",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    1760,
+    380
+   ],
+   "credentials": {
+    "telegramApi": {
+     "name": "Telegram account"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {},
+   "id": "daba8544-0f03-4edd-9fa3-8eeb4a73d6a0",
+   "name": "When Any Mazraa Workflow Fails",
+   "type": "n8n-nodes-base.errorTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    640
+   ]
+  },
+  {
+   "parameters": {
+    "jsCode": "const e = $json.execution || {}, wf = $json.workflow || {};\nreturn [{ json: { time: $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm'), workflow: wf.name || '', node: e.lastNodeExecuted || '', message: String(e.error?.message || 'Unknown error').slice(0, 500) } }];"
+   },
+   "id": "8224d084-12ee-4383-9adb-823235d004b8",
+   "name": "Error Row",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    640
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Errors",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "autoMapInputData",
+     "value": {},
+     "matchingColumns": [],
+     "schema": [],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "options": {
+     "useAppend": true
+    }
+   },
+   "id": "a7be8545-7f16-48a1-a433-2506d9099730",
+   "name": "Log Error",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    440,
+    640
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   }
+  },
+  {
+   "parameters": {
+    "documentId": {
+     "__rl": true,
+     "value": "YOUR_SPREADSHEET_ID",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Settings",
+     "mode": "name"
+    },
+    "options": {}
+   },
+   "id": "f0787f87-06d4-4725-8f9a-103482caa318",
+   "name": "Alert Settings",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.7,
+   "position": [
+    660,
+    640
+   ],
+   "credentials": {
+    "googleSheetsOAuth2Api": {
+     "name": "Google Sheets account"
+    }
+   },
+   "alwaysOutputData": true,
+   "executeOnce": true
+  },
+  {
+   "parameters": {
+    "sendTo": "={{ $('Alert Settings').all().map(i => i.json).find(r => r.key === 'manager_email')?.value }}",
+    "subject": "={{ '⚠️ Mazraa error in ' + $('Error Row').first().json.workflow }}",
+    "emailType": "html",
+    "message": "={{ '<p><b>Node:</b> ' + $('Error Row').first().json.node + '</p><p>' + $('Error Row').first().json.message.replace(/</g,'&lt;') + '</p>' }}",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "id": "3d158b2e-3be9-451f-9af5-df0f43835738",
+   "name": "Email Error",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.1,
+   "position": [
+    880,
+    640
+   ],
+   "credentials": {
+    "gmailOAuth2": {
+     "name": "Gmail account"
+    }
+   },
+   "executeOnce": true,
+   "onError": "continueRegularOutput"
+  }
+ ],
+ "connections": {
+  "Scout a Plant (Form)": {
+   "main": [
+    [
+     {
+      "node": "Read Photo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Read Photo": {
+   "main": [
+    [
+     {
+      "node": "Diagnose",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Diagnose": {
+   "main": [
+    [
+     {
+      "node": "Diagnosed?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Diagnosed?": {
+   "main": [
+    [
+     {
+      "node": "Diagnosis Row",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Show Photo Problem",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Diagnosis Row": {
+   "main": [
+    [
+     {
+      "node": "Save Diagnosis",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Save Diagnosis": {
+   "main": [
+    [
+     {
+      "node": "Scout Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Scout Settings": {
+   "main": [
+    [
+     {
+      "node": "Serious?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Serious?": {
+   "main": [
+    [
+     {
+      "node": "Email Manager",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Show Diagnosis",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Email Manager": {
+   "main": [
+    [
+     {
+      "node": "Show Diagnosis",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Sunday 08:00": {
+   "main": [
+    [
+     {
+      "node": "Report Decisions",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Report Decisions": {
+   "main": [
+    [
+     {
+      "node": "Report Fields",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Report Fields": {
+   "main": [
+    [
+     {
+      "node": "Report Diagnoses",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Report Diagnoses": {
+   "main": [
+    [
+     {
+      "node": "Report Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Report Settings": {
+   "main": [
+    [
+     {
+      "node": "Weekly Water Report",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Weekly Water Report": {
+   "main": [
+    [
+     {
+      "node": "Email Water Report",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Email Water Report": {
+   "main": [
+    [
+     {
+      "node": "Telegram Set?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Telegram Set?": {
+   "main": [
+    [
+     {
+      "node": "Report on Telegram",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "When Any Mazraa Workflow Fails": {
+   "main": [
+    [
+     {
+      "node": "Error Row",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Error Row": {
+   "main": [
+    [
+     {
+      "node": "Log Error",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Log Error": {
+   "main": [
+    [
+     {
+      "node": "Alert Settings",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Alert Settings": {
+   "main": [
+    [
+     {
+      "node": "Email Error",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Africa/Cairo",
+  "callerPolicy": "workflowsFromSameOwner"
+ },
+ "pinData": {}
+}
