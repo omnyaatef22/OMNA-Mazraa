@@ -8,7 +8,7 @@
     "responseMode": "responseNode",
     "options": {}
    },
-   "id": "a409be10-52ca-43cf-86b9-28eae430ea52",
+   "id": "f1b1b422-22b5-41ce-88af-c3cd664d4567",
    "name": "Approval Link",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -16,7 +16,7 @@
     0,
     0
    ],
-   "webhookId": "dbb31649-259c-4dc0-a2da-ef15a7bfc350"
+   "webhookId": "b0dbd73e-c4ea-401f-bf6f-ac96bc85d44f"
   },
   {
    "parameters": {
@@ -32,7 +32,7 @@
     },
     "options": {}
    },
-   "id": "956c5823-3d45-4999-b790-3c51e8ec9df0",
+   "id": "fd956b23-d949-478d-be97-92a3feda42a7",
    "name": "Find Decision",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -51,7 +51,7 @@
    "parameters": {
     "jsCode": "const page = (title, body, color = '#2F5D3A') => `<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Mazraa</title>\n<style>body{margin:0;font-family:Arial,sans-serif;background:#EFE8D8;color:#22301F;display:grid;place-items:center;min-height:100vh}main{max-width:520px;margin:24px;padding:32px;background:#FBF8F0;border-radius:14px;border:1px solid #D9CFB6}\nh1{margin:6px 0 8px;font-size:28px;color:${color}}p{line-height:1.5;color:#4A5544}button{font:700 16px Arial,sans-serif;padding:13px 22px;border:0;border-radius:8px;color:#fff;cursor:pointer}\nsmall{letter-spacing:.12em;color:#7C8B6E;font-size:11px}.big{font-size:22px;font-weight:700;color:#22301F}</style></head><body><main><small>مزرعة · MAZRAA FARM DESK</small><h1>${title}</h1>${body}</main></body></html>`;\nconst esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst ACT = { approve: ['Open the valve', '#1F6FB2', 'done'], skip: ['Skip this irrigation', '#7A6A2E', 'skipped'] };\n\n// A confirmation page first, so an email scanner that opens links can't start a pump.\nconst q = $('Approval Link').first().json.query || {};\nconst d = $('Find Decision').all().map(i => i.json).find(r => r.decision_id === q.d);\nif (!d || !q.k || d.token !== q.k || !ACT[q.a]) return [{ json: { html: page('Link not valid', '<p>This approval link is not valid.</p>', '#A3402F') } }];\nif (d.status !== 'pending') return [{ json: { html: page('Already handled', `<p><b>${esc(d.field)}</b> · ${esc(d.date)} is already <b>${esc(d.status)}</b>${d.decided_at ? ' (' + esc(d.decided_at) + ')' : ''}.</p>`) } }];\nconst [lab, color] = ACT[q.a];\nreturn [{ json: { html: page(lab + '?', `<p class=\"big\">${esc(d.field)} · ${esc(d.crop)}</p><p>${esc(d.gross_mm)} mm · <b>${esc(d.m3)} m³</b> · ${esc(d.minutes)} minutes from ${esc(d.start_at)}<br>${esc(d.reason)}</p>\n<form method=\"post\"><input type=\"hidden\" name=\"d\" value=\"${esc(d.decision_id)}\"><input type=\"hidden\" name=\"k\" value=\"${esc(q.k)}\"><input type=\"hidden\" name=\"a\" value=\"${esc(q.a)}\">\n<p><input name=\"by\" placeholder=\"Your name\" style=\"width:100%;box-sizing:border-box;padding:11px;border:1px solid #D9CFB6;border-radius:8px;font:15px Arial\"></p><button style=\"background:${color}\">${lab}</button></form>`, color) } }];"
    },
-   "id": "5127465d-f13c-4714-8b1c-a95b32b005bc",
+   "id": "99506bc3-c66d-43b8-b8e6-0c73a22b7531",
    "name": "Confirm Page",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -79,7 +79,7 @@
      }
     }
    },
-   "id": "bb74edf2-8553-49e2-b8d0-3261da690b74",
+   "id": "e171fa50-953b-44d4-a6c3-083d5ce19920",
    "name": "Show Confirm Page",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -95,7 +95,7 @@
     "responseMode": "responseNode",
     "options": {}
    },
-   "id": "34d2ac10-acd6-47f6-8b96-a60f85c6a699",
+   "id": "0d8a6f05-f64d-474a-b796-977df58e3114",
    "name": "Approval Confirmed",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -103,7 +103,7 @@
     0,
     260
    ],
-   "webhookId": "e5403a85-2c38-401f-a533-2e916d87393e"
+   "webhookId": "41df9962-fdeb-4541-aaae-369526e936ac"
   },
   {
    "parameters": {
@@ -119,7 +119,7 @@
     },
     "options": {}
    },
-   "id": "c4add4c9-6cbb-4391-ac8f-972608052356",
+   "id": "43cada68-e457-451d-a08f-32d9fa060f20",
    "name": "Find Decision (confirm)",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -148,7 +148,7 @@
     },
     "options": {}
    },
-   "id": "c94822c7-8f70-4dd0-9792-c803574f45c3",
+   "id": "8bf95bba-8795-421d-9208-7e08faeb9292",
    "name": "Read Fields",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -168,7 +168,7 @@
    "parameters": {
     "jsCode": "const page = (title, body, color = '#2F5D3A') => `<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Mazraa</title>\n<style>body{margin:0;font-family:Arial,sans-serif;background:#EFE8D8;color:#22301F;display:grid;place-items:center;min-height:100vh}main{max-width:520px;margin:24px;padding:32px;background:#FBF8F0;border-radius:14px;border:1px solid #D9CFB6}\nh1{margin:6px 0 8px;font-size:28px;color:${color}}p{line-height:1.5;color:#4A5544}button{font:700 16px Arial,sans-serif;padding:13px 22px;border:0;border-radius:8px;color:#fff;cursor:pointer}\nsmall{letter-spacing:.12em;color:#7C8B6E;font-size:11px}.big{font-size:22px;font-weight:700;color:#22301F}</style></head><body><main><small>مزرعة · MAZRAA FARM DESK</small><h1>${title}</h1>${body}</main></body></html>`;\nconst esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst ACT = { approve: ['Open the valve', '#1F6FB2', 'done'], skip: ['Skip this irrigation', '#7A6A2E', 'skipped'] };\nconst num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\n\n// Approve = the valve command is logged and the field's soil water is refilled; Skip = nothing is watered.\nconst b = $('Approval Confirmed').first().json.body || {};\nconst d = $('Find Decision (confirm)').all().map(i => i.json).find(r => r.decision_id === b.d);\nif (!d || !b.k || d.token !== b.k || !ACT[b.a] || d.status !== 'pending') return [{ json: { ok: false, html: page('Not recorded', '<p>This approval could not be recorded. It may already be handled or replaced by a newer plan.</p>', '#A3402F') } }];\nconst [lab, color, status] = ACT[b.a];\nconst now = $now.setZone('Africa/Cairo'), at = now.toFormat('yyyy-MM-dd HH:mm');\nconst by = String(b.by || 'farm manager').slice(0, 60);\nconst f = $('Read Fields').all().map(i => i.json).find(x => x.field_id === d.field_id) || {};\nlet field = null, reading = null;\nif (status === 'done') {\n  const root = num(f.root_cm) * 10, add = num(d.net_mm) / root * 100;\n  const m = Number(Math.min(num(f.fc) + 0.5, num(f.moisture) + add).toFixed(1)), ec = Number(Math.max(0.5, num(f.ec) * (num(f.ec) > num(f.ec_max) ? 0.85 : 0.97)).toFixed(2));\n  field = { field_id: d.field_id, moisture: m, ec, last_irrigated: now.toFormat('yyyy-MM-dd'), updated_at: at };\n  reading = { time: at, field_id: d.field_id, moisture: m, soil_temp: f.soil_temp, ec, battery: f.battery, source: 'irrigation' };\n}\nreturn [{ json: { ok: true, status, row: { decision_id: d.decision_id, status, decided_at: at, decided_by: by }, field, reading,\n  valve: status === 'done' ? `OPEN ${f.valve || d.field_id} for ${d.minutes} min (${d.m3} m³)` : '',\n  html: page(lab + ' ✓', status === 'done' ? `<p class=\"big\">Valve ${esc(f.valve || '')} · ${esc(d.minutes)} min</p><p>${esc(d.field)} gets ${esc(d.m3)} m³. Logged at ${at} by ${esc(by)}.</p>` : `<p>${esc(d.field)} will not be watered today. Logged at ${at}.</p>`, color) } }];"
    },
-   "id": "25e5b9e9-0448-4b30-b8d1-ad91f3e6f31a",
+   "id": "84eec725-0d41-4810-8b4f-f19c927ad8a0",
    "name": "Record Decision",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -188,7 +188,7 @@
      },
      "conditions": [
       {
-       "id": "2358902f-a6c4-4cda-971e-d97ae8233547",
+       "id": "f5d3a502-94bb-4bc1-926b-b4b0d4631f22",
        "leftValue": "={{ $json.ok }}",
        "rightValue": "",
        "operator": {
@@ -202,7 +202,7 @@
     },
     "options": {}
    },
-   "id": "631166f2-177c-4e29-942a-4633cb2b345e",
+   "id": "f4ab60c1-a096-4410-95d2-14e2add3e057",
    "name": "Recorded?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -215,7 +215,7 @@
    "parameters": {
     "jsCode": "return [{ json: $json.row }];"
    },
-   "id": "a9f7926a-f569-43fc-bd84-d9621f27297d",
+   "id": "bd8a2e77-f352-488b-b667-c615a8e8e05b",
    "name": "Decision Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -249,7 +249,7 @@
     },
     "options": {}
    },
-   "id": "7dc575fb-6dd6-452b-855a-8b1967d1e06e",
+   "id": "f43f76d5-ea3b-4ddc-8ccc-cce4221f0ac1",
    "name": "Update Decision",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -274,7 +274,7 @@
      },
      "conditions": [
       {
-       "id": "0eca7b58-91aa-4c14-8bad-9ba17f53597b",
+       "id": "ffe859a9-fa1d-449c-a42e-fc4c5f65fa19",
        "leftValue": "={{ $('Record Decision').first().json.status === 'done' }}",
        "rightValue": "",
        "operator": {
@@ -288,7 +288,7 @@
     },
     "options": {}
    },
-   "id": "a8a7d909-8b48-4b47-b4a4-bcad4ba28a28",
+   "id": "41bea293-29d6-4de1-b3ba-a6fb43596dfb",
    "name": "Valve Opened?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -301,7 +301,7 @@
    "parameters": {
     "jsCode": "// The valve command. With a real controller, an HTTP call to it goes here.\nreturn [{ json: $('Record Decision').first().json.field }];"
    },
-   "id": "c4025cf1-8c6f-4767-a7b2-e65bff07f8ed",
+   "id": "4e437cfd-d112-463b-ac0c-3a97059e3841",
    "name": "Field Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -335,7 +335,7 @@
     },
     "options": {}
    },
-   "id": "5a18c943-3000-4b82-a6da-6529d71ac0ba",
+   "id": "2a4c130d-3c31-411f-aa29-745ac24ea820",
    "name": "Refill Field",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -353,7 +353,7 @@
    "parameters": {
     "jsCode": "return [{ json: $('Record Decision').first().json.reading }];"
    },
-   "id": "23969a11-4a66-4a29-bab5-989d8f981b5a",
+   "id": "68db95ce-53e7-4854-9e7d-cb13555f7fa2",
    "name": "Irrigation Reading",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -387,7 +387,7 @@
      "useAppend": true
     }
    },
-   "id": "6f6dcd05-9cfe-4830-b9cd-083b95e87c4c",
+   "id": "e2b30f91-67db-41b9-b361-14cdb1c3f000",
    "name": "Log Irrigation",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -405,7 +405,7 @@
    "parameters": {
     "jsCode": "return [{ json: { html: $('Record Decision').first().json.html } }];"
    },
-   "id": "028439e5-5014-4044-8fd8-75413c820981",
+   "id": "f45c4aaa-ae48-45af-acc9-fd2d7ff29fa6",
    "name": "Done Page",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -433,7 +433,7 @@
      }
     }
    },
-   "id": "dd30e845-60d7-477a-a164-b9c00a0fd288",
+   "id": "6abf4b20-bf74-4261-beda-bf059b583686",
    "name": "Show Done Page",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -461,7 +461,7 @@
      }
     }
    },
-   "id": "fba4cd77-84d4-42de-9a12-84b49f219aa9",
+   "id": "cc2c7d96-c40c-431d-aa2a-76c7d5a8fb8f",
    "name": "Show Not Recorded",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,

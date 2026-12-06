@@ -13,7 +13,7 @@
      ]
     }
    },
-   "id": "6e5a8c3d-2432-4983-a519-d0f2c7446f12",
+   "id": "49704f2e-3fc4-47be-9818-c82aae2146ba",
    "name": "Every Morning 05:15",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.3,
@@ -49,7 +49,7 @@
      "appendAttribution": false
     }
    },
-   "id": "75b111cc-f3c4-4952-b880-8bcbe43a5264",
+   "id": "b3ebbefc-9953-4821-8291-5b1bbb97e547",
    "name": "Plan Now (Form)",
    "type": "n8n-nodes-base.formTrigger",
    "typeVersion": 2.5,
@@ -57,7 +57,7 @@
     0,
     200
    ],
-   "webhookId": "73277b40-b1a5-4af7-ab48-b01ae2799cad"
+   "webhookId": "64686e6a-5a53-480d-ab09-547ff839d5b5"
   },
   {
    "parameters": {
@@ -73,7 +73,7 @@
     },
     "options": {}
    },
-   "id": "c5dd104b-464b-47eb-be22-22644197126f",
+   "id": "598b0650-a1f0-4a92-8c91-dc9a3ebf92d1",
    "name": "Read Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -97,7 +97,7 @@
      "timeout": 20000
     }
    },
-   "id": "78dff982-f7b7-4bab-a811-f11926bc26e7",
+   "id": "40bc12ee-1b12-404b-86df-4f01bfc17ce4",
    "name": "Get Forecast",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -122,7 +122,7 @@
     },
     "options": {}
    },
-   "id": "d79188f5-c8ee-422c-94fa-59482fb31abd",
+   "id": "7bd59b51-121b-4c5e-b4c3-e2855f73b65e",
    "name": "Read Fields",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -152,7 +152,7 @@
     },
     "options": {}
    },
-   "id": "dd310bd8-7ed0-4f66-93d4-95bcba5cbd3e",
+   "id": "a82391c4-61e9-4534-aeef-7f149e593eb2",
    "name": "Read Decisions",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -170,9 +170,9 @@
   },
   {
    "parameters": {
-    "jsCode": "const S = Object.fromEntries($('Read Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\nconst om = $('Get Forecast').first().json || {}, dd = om.daily || {};\nconst wx = { ok: !!dd.time, days: dd.time || [], et0: dd.et0_fao_evapotranspiration || [4, 4, 4], rain: dd.precipitation_sum || [0, 0, 0], prob: dd.precipitation_probability_max || [0, 0, 0],\n  tmax: dd.temperature_2m_max || [24, 24, 24], tmin: dd.temperature_2m_min || [12, 12, 12], wind: dd.wind_speed_10m_max || [15, 15, 15], code: dd.weather_code || [], now: om.current || {} };\nconst num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\n\n// FAO-56 water balance: how much of the plant-available water is used, what the crop will use today, and whether rain will do the job.\nconst EFF = { drip: 0.9, pivot: 0.85, sprinkler: 0.75 };\nfunction decide(f, wx) {\n  const fc = num(f.fc), wp = num(f.wp), m = num(f.moisture), root = num(f.root_cm) * 10, kc = num(f.kc, 1), mad = num(f.mad, 0.5);\n  const eff = EFF[f.irrigation] || 0.8, area = num(f.area_feddan) * 4200, flow = Math.max(1, num(f.flow_m3h, 30));\n  const taw = (fc - wp) / 100 * root, dep = Math.max(0, (fc - m) / 100 * root), raw = mad * taw;\n  const etc = num(wx.et0[0]) * kc, etc1 = num(wx.et0[1]) * kc;\n  const rainEff = r => r >= 2 ? 0.8 * r : 0;\n  const rain24 = rainEff(num(wx.rain[0])) + 0.5 * rainEff(num(wx.rain[1]));\n  const salty = num(f.ec) > num(f.ec_max);\n  const tmax = num(wx.tmax[0]);\n  const base = { field_id: f.field_id, field: f.name, crop: f.crop, moisture: Number(m.toFixed(1)), depletion_pct: Math.round(dep / taw * 100), etc: Number(etc.toFixed(1)) };\n  const crit = m <= wp + 0.25 * (fc - wp);\n  if (dep + etc >= 0.9 * raw || crit) {\n    if (rain24 >= 0.7 * dep && !crit) return { ...base, action: 'skip', net_mm: 0, gross_mm: 0, m3: 0, minutes: 0, start_at: '',\n      reason: `Due for water (${base.depletion_pct}% used), but about ${rain24.toFixed(1)} mm of useful rain is forecast. Skipping saves water.` };\n    const net = (dep + etc) * (salty ? 1.15 : 1);\n    const gross = net / eff, m3 = gross / 1000 * area, minutes = Math.round(m3 / flow * 60);\n    const start = tmax >= 33 ? '05:00' : f.irrigation === 'sprinkler' ? '06:00' : '07:00';\n    return { ...base, action: 'irrigate', net_mm: Number(net.toFixed(1)), gross_mm: Number(gross.toFixed(1)), m3: Math.round(m3), minutes, start_at: start,\n      reason: `${base.depletion_pct}% of the available water is used (limit ${Math.round(mad * 100)}%). The crop will use ${etc.toFixed(1)} mm today.` +\n        (salty ? ` Salinity ${num(f.ec).toFixed(1)} dS/m is high, so 15% extra water leaches salts below the roots.` : '') +\n        (tmax >= 33 ? ` Hot day (${tmax}°C): water early to cut evaporation.` : f.irrigation === 'sprinkler' && num(wx.wind[0]) > 25 ? ' Windy: sprinkler losses will be higher.' : '') };\n  }\n  const days = Math.max(1, Math.floor((raw - dep) / Math.max(0.5, (etc + etc1) / 2)));\n  return { ...base, action: 'wait', net_mm: 0, gross_mm: 0, m3: 0, minutes: 0, start_at: '',\n    reason: `Only ${base.depletion_pct}% of the available water is used. Next irrigation in about ${days} day${days > 1 ? 's' : ''}.` };\n}\n\n// Decides for every field: irrigate (how many mm, m3 and minutes, and when), skip because rain is coming, or wait.\nconst fields = $('Read Fields').all().map(i => i.json).filter(f => f.field_id);\nconst plan = fields.map(f => decide(f, wx));\nconst prompt = `You are an agronomist advising a farm manager in ${S.farm_place || 'Egypt'}. Today: max ${wx.tmax[0]}°C, min ${wx.tmin[0]}°C, ET0 ${wx.et0[0]} mm, rain ${wx.rain[0]} mm (tomorrow ${wx.rain[1]} mm, ${wx.prob[1]}% chance), wind ${wx.wind[0]} km/h.\nThe irrigation decisions below were calculated with the FAO-56 water balance. Do not change the numbers. For each field write one short practical tip for today (crop stage, heat, wind, salinity, disease risk from humidity), in English and in Egyptian Arabic.\n${JSON.stringify(plan.map(p => ({ field_id: p.field_id, crop: p.crop, stage: (fields.find(f => f.field_id === p.field_id) || {}).stage, action: p.action, mm: p.gross_mm, ec: (fields.find(f => f.field_id === p.field_id) || {}).ec })))}\nReturn only JSON: {\"headline_en\":\"one sentence for the whole farm today\",\"headline_ar\":\"\",\"fields\":[{\"field_id\":\"\",\"tip_en\":\"max 25 words\",\"tip_ar\":\"max 25 words\"}]}`;\nreturn [{ json: { plan, wx, S, body: { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3, responseMimeType: 'application/json' } } } }];"
+    "jsCode": "const S = Object.fromEntries($('Read Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));\nconst om = $('Get Forecast').first().json || {}, dd = om.daily || {};\nconst wx = { ok: !!dd.time, days: dd.time || [], et0: dd.et0_fao_evapotranspiration || [4, 4, 4], rain: dd.precipitation_sum || [0, 0, 0], prob: dd.precipitation_probability_max || [0, 0, 0],\n  tmax: dd.temperature_2m_max || [24, 24, 24], tmin: dd.temperature_2m_min || [12, 12, 12], wind: dd.wind_speed_10m_max || [15, 15, 15], code: dd.weather_code || [], now: om.current || {} };\nconst num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\n\n// FAO-56 water balance: how much of the plant-available water is used, what the crop will use today, and whether rain will do the job.\nconst EFF = { drip: 0.9, pivot: 0.85, sprinkler: 0.75 };\nfunction decide(f, wx) {\n  const fc = num(f.fc), wp = num(f.wp), m = num(f.moisture), root = num(f.root_cm) * 10, kc = num(f.kc, 1), mad = num(f.mad, 0.5);\n  const eff = EFF[f.irrigation] || 0.8, area = num(f.area_feddan) * 4200, flow = Math.max(1, num(f.flow_m3h, 30));\n  const taw = (fc - wp) / 100 * root, dep = Math.max(0, (fc - m) / 100 * root), raw = mad * taw;\n  const etc = num(wx.et0[0]) * kc, etc1 = num(wx.et0[1]) * kc;\n  const rainEff = r => r >= 2 ? 0.8 * r : 0;\n  const rain24 = rainEff(num(wx.rain[0])) + 0.5 * rainEff(num(wx.rain[1]));\n  const salty = num(f.ec) > num(f.ec_max);\n  const tmax = num(wx.tmax[0]);\n  const base = { field_id: f.field_id, field: f.name, crop: f.crop, moisture: Number(m.toFixed(1)), depletion_pct: Math.round(dep / taw * 100), etc: Number(etc.toFixed(1)) };\n  const crit = m <= wp + 0.25 * (fc - wp);\n  if (dep + etc >= 0.9 * raw || crit) {\n    if (rain24 >= 0.7 * dep && !crit) return { ...base, action: 'skip', net_mm: 0, gross_mm: 0, m3: 0, minutes: 0, start_at: '',\n      reason: `Due for water (${base.depletion_pct}% used), but about ${rain24.toFixed(1)} mm of useful rain is forecast. Skipping saves water.` };\n    const net = (dep + etc) * (salty ? 1.15 : 1);\n    const gross = net / eff, m3 = gross / 1000 * area, minutes = Math.round(m3 / flow * 60);\n    const start = tmax >= 33 ? '05:00' : f.irrigation === 'sprinkler' ? '06:00' : '07:00';\n    return { ...base, action: 'irrigate', net_mm: Number(net.toFixed(1)), gross_mm: Number(gross.toFixed(1)), m3: Math.round(m3), minutes, start_at: start,\n      reason: `${base.depletion_pct}% of the available water is used (limit ${Math.round(mad * 100)}%). The crop will use ${etc.toFixed(1)} mm today.` +\n        (salty ? ` Salinity ${num(f.ec).toFixed(1)} dS/m is high, so 15% extra water leaches salts below the roots.` : '') +\n        (tmax >= 33 ? ` Hot day (${tmax}°C): water early to cut evaporation.` : f.irrigation === 'sprinkler' && num(wx.wind[0]) > 25 ? ' Windy: sprinkler losses will be higher.' : '') };\n  }\n  const days = Math.max(1, Math.floor((raw - dep) / Math.max(0.5, (etc + etc1) / 2)));\n  return { ...base, action: 'wait', net_mm: 0, gross_mm: 0, m3: 0, minutes: 0, start_at: '',\n    reason: `Only ${base.depletion_pct}% of the available water is used. Next irrigation in about ${days} day${days > 1 ? 's' : ''}.` };\n}\n\n// Decides for every field: irrigate (how many mm, m3 and minutes, and when), skip because rain is coming, or wait.\nconst fields = $('Read Fields').all().map(i => i.json).filter(f => f.field_id);\nconst plan = fields.map(f => decide(f, wx));\nconst prompt = `You are an agronomist advising a farm manager in ${S.farm_place || 'Egypt'}. Today: max ${wx.tmax[0]}°C, min ${wx.tmin[0]}°C, ET0 ${wx.et0[0]} mm, rain ${wx.rain[0]} mm (tomorrow ${wx.rain[1]} mm, ${wx.prob[1]}% chance), wind ${wx.wind[0]} km/h.\nThe irrigation decisions below were calculated with the FAO-56 water balance. Do not change the numbers. For each field write one short practical tip for today (crop stage, heat, wind, salinity, disease risk from humidity), in English and in Egyptian Arabic.\n${JSON.stringify(plan.map(p => ({ field_id: p.field_id, crop: p.crop, stage: (fields.find(f => f.field_id === p.field_id) || {}).stage, action: p.action, mm: p.gross_mm, ec: (fields.find(f => f.field_id === p.field_id) || {}).ec, ec_limit: (fields.find(f => f.field_id === p.field_id) || {}).ec_max })))}\nReturn only JSON: {\"headline_en\":\"one sentence for the whole farm today\",\"headline_ar\":\"\",\"fields\":[{\"field_id\":\"\",\"tip_en\":\"max 25 words\",\"tip_ar\":\"max 25 words\"}]}`;\nreturn [{ json: { plan, wx, S, body: { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3, responseMimeType: 'application/json' } } } }];"
    },
-   "id": "1492ec59-7013-491f-ae36-4622f2b32048",
+   "id": "ea2817c3-833d-4ea3-a99c-2520f8ae08d7",
    "name": "Plan Irrigation",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -194,7 +194,7 @@
      "timeout": 120000
     }
    },
-   "id": "6a95c54a-058a-4626-8bae-fed991911299",
+   "id": "13922bea-2351-431e-8c69-2fcd90eac903",
    "name": "AI Field Tips",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -216,7 +216,7 @@
    "parameters": {
     "jsCode": "// Adds the AI tips (if the AI answered) and a secret token for each approval link.\nconst p = $('Plan Irrigation').first().json;\nlet ai = {}; try { ai = JSON.parse(($json.candidates?.[0]?.content?.parts || []).map(x => x.text || '').join('')); } catch (e) { ai = {}; }\nconst tips = Object.fromEntries((ai.fields || []).map(f => [f.field_id, f]));\nconst now = $now.setZone('Africa/Cairo'), date = now.toFormat('yyyy-MM-dd'), hm = now.toFormat('HHmm');\nconst rnd = n => Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');\nconst rows = p.plan.map(d => ({ decision_id: 'D-' + now.toFormat('yyMMdd') + '-' + d.field_id + '-' + hm, date, field_id: d.field_id, field: d.field, crop: d.crop, action: d.action,\n  moisture: d.moisture, depletion_pct: d.depletion_pct, net_mm: d.net_mm, gross_mm: d.gross_mm, m3: d.m3, minutes: d.minutes, start_at: d.start_at, reason: d.reason,\n  ai_note: String(tips[d.field_id]?.tip_en || '').slice(0, 300), ai_note_ar: String(tips[d.field_id]?.tip_ar || '').slice(0, 300),\n  status: d.action === 'irrigate' ? 'pending' : d.action, token: d.action === 'irrigate' ? rnd(12) : '', decided_at: '', decided_by: '' }));\nreturn rows.map(r => ({ json: { ...r, _headline: String(ai.headline_en || '').slice(0, 300), _headline_ar: String(ai.headline_ar || '').slice(0, 300) } }));"
    },
-   "id": "0e980fbe-9c2f-4329-85ab-64ee6d15cce3",
+   "id": "0734e7ea-cd6c-4466-8b68-f2e94b818993",
    "name": "Decision Rows",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -229,7 +229,7 @@
    "parameters": {
     "jsCode": "return $input.all().map(i => { const { _headline, _headline_ar, ...r } = i.json; return { json: r }; });"
    },
-   "id": "c25aa868-129c-4b8d-8168-497132cf2618",
+   "id": "deb2d9da-5fed-497d-a001-c4aa32941ca5",
    "name": "Rows Out",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -263,7 +263,7 @@
      "useAppend": true
     }
    },
-   "id": "086644d8-d39a-45f7-aa07-2e317680a248",
+   "id": "9696c42a-fe06-4faa-ace3-a39fc73984d3",
    "name": "Save Decisions",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -281,7 +281,7 @@
    "parameters": {
     "jsCode": "// The manager gets one email with an Approve and a Skip link for every field that needs water.\nconst p = $('Plan Irrigation').first().json, S = p.S, wx = p.wx;\nconst rows = $('Decision Rows').all().map(i => i.json);\nconst base = String(S.n8n_base || '').replace(/\\/?$/, '/');\nconst link = (r, a) => `${base}webhook/mazraa-decision?d=${encodeURIComponent(r.decision_id)}&k=${r.token}&a=${a}`;\nconst esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');\nconst water = rows.filter(r => r.action === 'irrigate');\nconst total = water.reduce((s, r) => s + Number(r.m3), 0);\nconst head = rows[0]?._headline || '';\nconst color = { irrigate: '#1F6FB2', skip: '#7A6A2E', wait: '#4C7A3A' };\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:700px\"><h2>💧 Irrigation plan · ${esc(S.farm_name)} · ${rows[0]?.date || ''}</h2>\n<p>Today: ${wx.tmin[0]}–${wx.tmax[0]}°C · ET0 ${wx.et0[0]} mm · rain ${wx.rain[0]} mm (tomorrow ${wx.rain[1]} mm). ${esc(head)}</p>\n<p><b>${water.length}</b> field${water.length === 1 ? '' : 's'} need water today · <b>${total.toLocaleString('en')} m³</b> in total.</p>\n<table style=\"border-collapse:collapse;width:100%\">` + rows.map(r => `<tr><td style=\"padding:10px;border-bottom:1px solid #eee;vertical-align:top\"><b>${esc(r.field)}</b><br><small>${esc(r.crop)} · soil ${r.moisture}% · ${r.depletion_pct}% used</small></td>\n<td style=\"padding:10px;border-bottom:1px solid #eee\"><b style=\"color:${color[r.action]}\">${r.action === 'irrigate' ? `Irrigate ${r.gross_mm} mm · ${r.m3} m³ · ${r.minutes} min from ${r.start_at}` : r.action === 'skip' ? 'Skip (rain)' : 'No water today'}</b><br>${esc(r.reason)}${r.ai_note ? `<br><i>🌿 ${esc(r.ai_note)}</i>` : ''}\n${r.action === 'irrigate' ? `<br><a href=\"${link(r, 'approve')}\" style=\"display:inline-block;margin-top:8px;padding:8px 14px;background:#1F6FB2;color:#fff;border-radius:5px;text-decoration:none\">Approve &amp; open valve ${esc(r.field_id)}</a> <a href=\"${link(r, 'skip')}\" style=\"margin-left:8px;color:#7A6A2E\">Skip</a>` : ''}</td></tr>`).join('') + `</table>\n<p style=\"color:#777;font-size:12px\">Each link asks you to confirm first. <a href=\"${esc(S.site_url)}\">Farm board</a></p></div>`;\nconst tg = `💧 <b>Irrigation plan ${rows[0]?.date || ''}</b>\\n${wx.tmin[0]}–${wx.tmax[0]}°C · ET0 ${wx.et0[0]} mm · rain ${wx.rain[0]} mm\\n` +\n  rows.map(r => r.action === 'irrigate' ? `🚿 <b>${esc(r.field)}</b>: ${r.m3} m³ · ${r.minutes} min · <a href=\"${link(r, 'approve')}\">approve</a>` : `${r.action === 'skip' ? '🌧' : '✅'} ${esc(r.field)}: ${r.action === 'skip' ? 'skip, rain' : 'no water'}`).join('\\n');\nreturn [{ json: { html, tg, to: S.manager_email, chat: S.telegram_chat_id || '', count: water.length, total } }];"
    },
-   "id": "b0b46a0a-af3a-42dc-ac70-6b179eb1df82",
+   "id": "8df50d9e-0420-4555-be7e-264b783066bc",
    "name": "Build Notices",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -301,7 +301,7 @@
      "appendAttribution": false
     }
    },
-   "id": "c0231b8f-967e-4c16-808c-ab2a0b0c12e5",
+   "id": "b68aa546-104c-45b1-9fde-a47e103bb56d",
    "name": "Email Plan",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
@@ -327,7 +327,7 @@
      },
      "conditions": [
       {
-       "id": "0a326403-071e-49bf-9bec-d68dda0c19cb",
+       "id": "772264e7-7353-4757-a8be-803149712f4b",
        "leftValue": "={{ !!$('Build Notices').first().json.chat }}",
        "rightValue": "",
        "operator": {
@@ -341,7 +341,7 @@
     },
     "options": {}
    },
-   "id": "60b7bc51-c263-4470-8848-cd81103b8ce7",
+   "id": "e9e47462-35ea-4357-b723-3e7541c68ead",
    "name": "Telegram Set?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -360,7 +360,7 @@
      "disable_web_page_preview": true
     }
    },
-   "id": "10f2d566-1924-4915-b4ed-f71a1531264c",
+   "id": "4d6e1efe-5a4a-48fd-8773-4de4d0b77429",
    "name": "Plan on Telegram",
    "type": "n8n-nodes-base.telegram",
    "typeVersion": 1.2,
@@ -386,7 +386,7 @@
      },
      "conditions": [
       {
-       "id": "b388283a-cd94-4638-ab87-a5ab4bb7c63e",
+       "id": "0a88b0aa-e3d6-46e8-9a22-53d29fe7c8ae",
        "leftValue": "={{ $('Plan Now (Form)').isExecuted }}",
        "rightValue": "",
        "operator": {
@@ -400,7 +400,7 @@
     },
     "options": {}
    },
-   "id": "93edbe30-d680-4627-a9eb-333d72ee15a1",
+   "id": "ffc8df8d-c4f3-4472-a3e5-43e9c4b53793",
    "name": "Started From Form?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -416,7 +416,7 @@
     "completionMessage": "={{ $('Decision Rows').all().map(i => i.json.field + ': ' + (i.json.action === 'irrigate' ? i.json.m3 + ' m³, ' + i.json.minutes + ' min' : i.json.action)).join(' · ') + '. Approval links were emailed to the farm manager.' }}",
     "options": {}
    },
-   "id": "76e41c54-1035-49e4-8c24-ea3319b98d17",
+   "id": "4fd797cd-7851-4ffc-af0f-be8e3bcfd1d8",
    "name": "Show Plan",
    "type": "n8n-nodes-base.form",
    "typeVersion": 2.5,
@@ -429,7 +429,7 @@
    "parameters": {
     "jsCode": "// Earlier pending plans from today are replaced by this one, so an old link can't open a valve.\nconst now = $('Decision Rows').all().map(i => i.json.decision_id);\nconst date = $('Decision Rows').first().json.date;\nreturn $('Read Decisions').all().map(i => i.json).filter(d => d.decision_id && d.date === date && d.status === 'pending' && !now.includes(d.decision_id))\n  .map(d => ({ json: { decision_id: d.decision_id, status: 'replaced' } }));"
    },
-   "id": "904b0943-7926-4667-a6c9-e4a53365213d",
+   "id": "42373290-b64e-40ea-bef5-a967171c0d23",
    "name": "Superseded Plans",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -464,7 +464,7 @@
     },
     "options": {}
    },
-   "id": "291faa47-62b6-45d7-b3d4-1433a490c82a",
+   "id": "30e77864-e52b-4805-a949-ce1fb7da4a01",
    "name": "Close Old Plans",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,

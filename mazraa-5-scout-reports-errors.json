@@ -61,7 +61,7 @@
      "appendAttribution": false
     }
    },
-   "id": "afa18819-a854-477d-9318-23a56b377a87",
+   "id": "e17118ac-ae58-4588-9576-64cbdb2f9656",
    "name": "Scout a Plant (Form)",
    "type": "n8n-nodes-base.formTrigger",
    "typeVersion": 2.5,
@@ -69,13 +69,13 @@
     0,
     0
    ],
-   "webhookId": "bedaf8bd-4d61-4126-8f77-d12f906447e0"
+   "webhookId": "b36c1008-0d68-4345-a1e7-382c77226ae2"
   },
   {
    "parameters": {
     "jsCode": "const bin = $input.first().binary || {}, key = Object.keys(bin)[0];\nconst field = String($json.field || ''), id = field.split(' · ')[0], crop = (field.match(/\\(([^)]+)\\)\\s*$/) || [])[1] || '';\nif (!key) return [{ json: { image_b64: '', mime: '', field_id: id, crop, note: $json.note || '', scout: $json.scout } }];\nconst buf = await this.helpers.getBinaryDataBuffer(0, key);\nreturn [{ json: { image_b64: buf.toString('base64'), mime: bin[key].mimeType || 'image/jpeg', field_id: id, crop, note: $json.note || '', scout: $json.scout } }];"
    },
-   "id": "1772e78c-3581-4212-8e65-1f4de13546cd",
+   "id": "a7cdc5fd-833c-4b27-8ae2-b2a416b8674c",
    "name": "Read Photo",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -150,7 +150,7 @@
      "waitForSubWorkflow": true
     }
    },
-   "id": "ca6cc8f1-064e-4b6f-b018-bf7bdd7d2eec",
+   "id": "724ed957-1796-415c-ba7b-ad0ec530932e",
    "name": "Diagnose",
    "type": "n8n-nodes-base.executeWorkflow",
    "typeVersion": 1.3,
@@ -170,7 +170,7 @@
      },
      "conditions": [
       {
-       "id": "3768ca50-2d22-4831-8ba7-5a6f530947ed",
+       "id": "52d31407-6039-4692-a875-cb92f47274bd",
        "leftValue": "={{ $json.ok }}",
        "rightValue": "",
        "operator": {
@@ -184,7 +184,7 @@
     },
     "options": {}
    },
-   "id": "1d4663c8-3fc8-4b50-8430-c9e9ac843d19",
+   "id": "b6377a2d-c499-47a8-b620-32eadcc248d4",
    "name": "Diagnosed?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -197,7 +197,7 @@
    "parameters": {
     "jsCode": "const d = $json, i = $('Read Photo').first().json;\nreturn [{ json: { time: $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm'), source: 'scout: ' + String(i.scout || '').slice(0, 40), field_id: i.field_id, crop: d.crop || i.crop,\n  healthy: d.healthy ? 'yes' : 'no', issue: d.issue, issue_ar: d.issue_ar, type: d.type, severity: d.severity, confidence: d.confidence,\n  summary: d.summary_ar, actions: d.actions_now.join(' | '), see_expert: d.see_expert ? 'yes' : 'no' } }];"
    },
-   "id": "3888fb61-5657-45b4-a45f-051eb42af3ff",
+   "id": "596492e2-af2d-406d-ac72-75982465b529",
    "name": "Diagnosis Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -231,7 +231,7 @@
      "useAppend": true
     }
    },
-   "id": "a3cd199e-16f5-4685-a069-c3bdad6a2ae4",
+   "id": "95d6bc79-488a-4713-ba92-ff4ca96993da",
    "name": "Save Diagnosis",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -259,7 +259,7 @@
     },
     "options": {}
    },
-   "id": "caec7ffd-3288-4167-bcf1-d11f8ef5a908",
+   "id": "59fd6a4c-eabb-48ec-bc6d-ba942761b560",
    "name": "Scout Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -286,7 +286,7 @@
      },
      "conditions": [
       {
-       "id": "a3b1baad-53f5-40f7-bf24-92ecc0fc18dc",
+       "id": "3f073db7-ea15-4866-8dd7-fee44bbf5c82",
        "leftValue": "={{ ['high','medium'].includes($('Diagnose').first().json.severity) || $('Diagnose').first().json.see_expert }}",
        "rightValue": "",
        "operator": {
@@ -300,7 +300,7 @@
     },
     "options": {}
    },
-   "id": "a4b81921-f7bd-4656-b286-1d9ae1e3e86a",
+   "id": "d6733d3a-6900-4d2b-9af3-204e4ca10043",
    "name": "Serious?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -319,7 +319,7 @@
      "appendAttribution": false
     }
    },
-   "id": "1a034f1a-fbbb-4597-abd1-cd6c66384aa6",
+   "id": "afc0cbbf-9177-472d-b683-de2e370db774",
    "name": "Email Manager",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
@@ -341,7 +341,7 @@
     "completionMessage": "={{ $('Diagnose').first().json.summary_ar + ' · ' + $('Diagnose').first().json.actions_now.join(' · ') }}",
     "options": {}
    },
-   "id": "40c160d8-9d19-4da1-930a-e0dcd3a2aaf9",
+   "id": "1b726ca7-b27e-4795-88e8-8d98e1a43a54",
    "name": "Show Diagnosis",
    "type": "n8n-nodes-base.form",
    "typeVersion": 2.5,
@@ -357,7 +357,7 @@
     "completionMessage": "={{ $json.error }}",
     "options": {}
    },
-   "id": "d4337dbb-84d9-4155-896c-be8c23fb8fb2",
+   "id": "91fa4b13-8470-40e9-abdb-72b2466ce245",
    "name": "Show Photo Problem",
    "type": "n8n-nodes-base.form",
    "typeVersion": 2.5,
@@ -380,7 +380,7 @@
      ]
     }
    },
-   "id": "ec433a5c-0f53-40ca-981a-85fe14bd18d6",
+   "id": "21530947-0187-40aa-9d68-2a6bae050297",
    "name": "Sunday 08:00",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.3,
@@ -403,7 +403,7 @@
     },
     "options": {}
    },
-   "id": "7668813d-69df-4626-b55f-591f3ee7f47d",
+   "id": "74001f15-d898-4a21-b006-7a12de18c172",
    "name": "Report Decisions",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -433,7 +433,7 @@
     },
     "options": {}
    },
-   "id": "561bcbbc-f4bc-4b6e-a242-dff5c6218a77",
+   "id": "f356fdd6-2233-40d1-872a-9e4dd48f8490",
    "name": "Report Fields",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -463,7 +463,7 @@
     },
     "options": {}
    },
-   "id": "0ce75f04-5af7-449c-9057-d6e163c7b031",
+   "id": "b90bd030-b783-4ae7-9128-358c31ee85c2",
    "name": "Report Diagnoses",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -493,7 +493,7 @@
     },
     "options": {}
    },
-   "id": "8fd71d70-0cf2-4508-a6ef-00a6bde59bcd",
+   "id": "f515335a-298a-4c26-a896-0c5260f11094",
    "name": "Report Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -513,7 +513,7 @@
    "parameters": {
     "jsCode": "const S = Object.fromEntries($('Report Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\n\n// Water actually applied versus a fixed daily schedule, per field, plus skipped irrigations and plant health.\nconst today = $now.setZone('Africa/Cairo').startOf('day'), from = today.minus({ days: 7 }).toFormat('yyyy-MM-dd');\nconst dec = $('Report Decisions').all().map(i => i.json).filter(d => d.decision_id && String(d.date) >= from);\nconst fields = $('Report Fields').all().map(i => i.json).filter(f => f.field_id);\nconst base = num(S.baseline_mm_day, 5), price = num(S.water_cost_egp_m3, 1.8);\nconst per = fields.map(f => { const mine = dec.filter(d => d.field_id === f.field_id);\n  const used = mine.filter(d => d.status === 'done').reduce((s, d) => s + num(d.m3), 0);\n  const fixed = Math.round(base * num(f.kc, 1) / 1000 * num(f.area_feddan) * 4200 * 7);\n  return { name: f.name, crop: f.crop, used: Math.round(used), fixed, skipped: mine.filter(d => d.action === 'skip' || d.status === 'skipped').length, moisture: f.moisture }; });\nconst used = per.reduce((s, p) => s + p.used, 0), fixed = per.reduce((s, p) => s + p.fixed, 0), saved = Math.max(0, fixed - used);\nconst dx = $('Report Diagnoses').all().map(i => i.json).filter(d => String(d.time) >= from);\nconst sick = dx.filter(d => d.healthy !== 'yes');\nconst esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:680px\"><h2>🌾 Weekly water report · ${esc(S.farm_name)}</h2>\n<p><b>${used.toLocaleString('en')} m³</b> applied vs <b>${fixed.toLocaleString('en')} m³</b> on a fixed ${base} mm/day schedule · saved <b>${saved.toLocaleString('en')} m³</b> (${fixed ? Math.round(saved / fixed * 100) : 0}%) ≈ <b>${Math.round(saved * price).toLocaleString('en')} EGP</b> in pumping.</p>\n<table style=\"border-collapse:collapse;width:100%\">${per.map(p => `<tr><td style=\"padding:6px;border-bottom:1px solid #eee\"><b>${esc(p.name)}</b><br><small>${esc(p.crop)}</small></td><td style=\"padding:6px;border-bottom:1px solid #eee\">${p.used} / ${p.fixed} m³</td><td style=\"padding:6px;border-bottom:1px solid #eee\">${p.skipped} skipped</td><td style=\"padding:6px;border-bottom:1px solid #eee\">soil ${p.moisture}%</td></tr>`).join('')}</table>\n<p><b>Plant health:</b> ${dx.length} photos checked · ${sick.length} problems${sick.length ? ': ' + sick.slice(0, 6).map(d => esc(d.issue) + ' (' + esc(d.field_id) + ', ' + esc(d.severity) + ')').join(', ') : ''}.</p></div>`;\nreturn [{ json: { html, to: S.manager_email, chat: S.telegram_chat_id || '', tg: `🌾 <b>Week:</b> ${used} m³ used · ${saved} m³ saved (${fixed ? Math.round(saved / fixed * 100) : 0}%) · ${sick.length} plant problems` } }];"
    },
-   "id": "c1748167-8276-4132-b88d-208621f58149",
+   "id": "7429710b-c3ec-4052-9e76-8f05dd75d880",
    "name": "Weekly Water Report",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -532,7 +532,7 @@
      "appendAttribution": false
     }
    },
-   "id": "e333898e-dcfc-47b3-b2f6-aeed1fb418fd",
+   "id": "e80cd7cf-492d-456d-acf7-a51d3eff8aeb",
    "name": "Email Water Report",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
@@ -558,7 +558,7 @@
      },
      "conditions": [
       {
-       "id": "9e252d9a-ac7c-4dd6-a774-aebdfe9a9525",
+       "id": "0b4c6908-0822-4ee5-abcf-b6b7392b6f37",
        "leftValue": "={{ !!$('Weekly Water Report').first().json.chat }}",
        "rightValue": "",
        "operator": {
@@ -572,7 +572,7 @@
     },
     "options": {}
    },
-   "id": "2a65ff27-aedb-4216-8256-f64684c7a8d6",
+   "id": "239cf589-5205-463c-97a8-9a1b96994890",
    "name": "Telegram Set?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -590,7 +590,7 @@
      "parse_mode": "HTML"
     }
    },
-   "id": "0fa9d14d-c6d8-4504-97d1-9cc5b1e2c8f4",
+   "id": "96d34fcc-0f8c-443b-b0a4-f9ce30bb6790",
    "name": "Report on Telegram",
    "type": "n8n-nodes-base.telegram",
    "typeVersion": 1.2,
@@ -607,7 +607,7 @@
   },
   {
    "parameters": {},
-   "id": "daba8544-0f03-4edd-9fa3-8eeb4a73d6a0",
+   "id": "fc55e584-f8ac-4ce1-a7df-ef6f5c34490d",
    "name": "When Any Mazraa Workflow Fails",
    "type": "n8n-nodes-base.errorTrigger",
    "typeVersion": 1,
@@ -620,7 +620,7 @@
    "parameters": {
     "jsCode": "const e = $json.execution || {}, wf = $json.workflow || {};\nreturn [{ json: { time: $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm'), workflow: wf.name || '', node: e.lastNodeExecuted || '', message: String(e.error?.message || 'Unknown error').slice(0, 500) } }];"
    },
-   "id": "8224d084-12ee-4383-9adb-823235d004b8",
+   "id": "87b690f8-e55f-4d7e-937a-af8a6f44d79c",
    "name": "Error Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -654,7 +654,7 @@
      "useAppend": true
     }
    },
-   "id": "a7be8545-7f16-48a1-a433-2506d9099730",
+   "id": "03ba3353-f4a4-48a1-b931-830959d2e546",
    "name": "Log Error",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -682,7 +682,7 @@
     },
     "options": {}
    },
-   "id": "f0787f87-06d4-4725-8f9a-103482caa318",
+   "id": "a1539ded-63ed-438f-868f-2d3f36f78043",
    "name": "Alert Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -708,7 +708,7 @@
      "appendAttribution": false
     }
    },
-   "id": "3d158b2e-3be9-451f-9af5-df0f43835738",
+   "id": "e9210e75-9862-4bea-a647-68e1e7d8257f",
    "name": "Email Error",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
