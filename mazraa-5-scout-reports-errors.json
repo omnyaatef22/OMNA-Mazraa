@@ -61,7 +61,7 @@
      "appendAttribution": false
     }
    },
-   "id": "ff4a09ac-ef95-46f9-8e93-48086202e62c",
+   "id": "fc38d26b-2ba7-45bb-a80e-030fc2c5f9c6",
    "name": "Scout a Plant (Form)",
    "type": "n8n-nodes-base.formTrigger",
    "typeVersion": 2.5,
@@ -69,13 +69,13 @@
     0,
     0
    ],
-   "webhookId": "72387470-2ec1-4586-acf1-b57d90a0e526"
+   "webhookId": "29dacbae-5834-4b56-8630-8b46b87bf55b"
   },
   {
    "parameters": {
     "jsCode": "const bin = $input.first().binary || {}, key = Object.keys(bin)[0];\nconst field = String($json.field || ''), id = field.split(' · ')[0], crop = (field.match(/\\(([^)]+)\\)\\s*$/) || [])[1] || '';\nif (!key) return [{ json: { image_b64: '', mime: '', field_id: id, crop, note: $json.note || '', scout: $json.scout } }];\nconst buf = await this.helpers.getBinaryDataBuffer(0, key);\nreturn [{ json: { image_b64: buf.toString('base64'), mime: bin[key].mimeType || 'image/jpeg', field_id: id, crop, note: $json.note || '', scout: $json.scout } }];"
    },
-   "id": "8e0363e5-14fb-467a-af5f-7893f6195e14",
+   "id": "1b0072e6-5e5a-4e01-8748-e2251363405b",
    "name": "Read Photo",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -150,7 +150,7 @@
      "waitForSubWorkflow": true
     }
    },
-   "id": "ed53a479-86cf-4d2a-8504-bceea8c1dd85",
+   "id": "c1d2b381-b2ea-4488-82af-4635d38683d7",
    "name": "Diagnose",
    "type": "n8n-nodes-base.executeWorkflow",
    "typeVersion": 1.3,
@@ -170,7 +170,7 @@
      },
      "conditions": [
       {
-       "id": "215330ac-ac14-4e90-803b-e06f2033ae40",
+       "id": "d2e2f41f-7fac-4267-a60c-1e53d2e57068",
        "leftValue": "={{ $json.ok }}",
        "rightValue": "",
        "operator": {
@@ -184,7 +184,7 @@
     },
     "options": {}
    },
-   "id": "59b0f7e2-783e-41ea-9f67-7de17134bb53",
+   "id": "28b43694-0cfe-4faf-8544-7e5a5f84701d",
    "name": "Diagnosed?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -197,7 +197,7 @@
    "parameters": {
     "jsCode": "const d = $json, i = $('Read Photo').first().json;\nreturn [{ json: { time: $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm'), source: 'scout: ' + String(i.scout || '').slice(0, 40), field_id: i.field_id, crop: d.crop || i.crop,\n  healthy: d.healthy ? 'yes' : 'no', issue: d.issue, issue_ar: d.issue_ar, type: d.type, severity: d.severity, confidence: d.confidence,\n  summary: d.summary_ar, actions: d.actions_now.join(' | '), see_expert: d.see_expert ? 'yes' : 'no' } }];"
    },
-   "id": "f69f3fc0-6cac-4c3c-b680-e59101857ee5",
+   "id": "4fe235d8-dddf-407a-bba2-29c172b8e64f",
    "name": "Diagnosis Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -231,7 +231,7 @@
      "useAppend": true
     }
    },
-   "id": "07ec0db0-14f3-480e-bf61-4c34e06974b0",
+   "id": "b801f670-7535-40b0-8f3f-f623af4ed71b",
    "name": "Save Diagnosis",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -245,8 +245,8 @@
     }
    },
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000
+   "maxTries": 5,
+   "waitBetweenTries": 5000
   },
   {
    "parameters": {
@@ -262,7 +262,7 @@
     },
     "options": {}
    },
-   "id": "af1d2d5b-6509-47d1-8bae-27a35c7efbe2",
+   "id": "84eed3d5-1207-420b-81de-171601c4fc09",
    "name": "Scout Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -277,8 +277,8 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
    "executeOnce": true
   },
   {
@@ -292,7 +292,7 @@
      },
      "conditions": [
       {
-       "id": "402ea1be-c1f5-4d06-905a-1e2c7fd253d2",
+       "id": "cffa7630-32fe-4eb3-8c19-37709872af7b",
        "leftValue": "={{ ['high','medium'].includes($('Diagnose').first().json.severity) || $('Diagnose').first().json.see_expert }}",
        "rightValue": "",
        "operator": {
@@ -306,7 +306,7 @@
     },
     "options": {}
    },
-   "id": "7bf5117f-398f-4819-bd3c-a33bed8c74bb",
+   "id": "6d6cfcc7-f43b-4c74-83f2-c94ba1c074c7",
    "name": "Serious?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -325,7 +325,7 @@
      "appendAttribution": false
     }
    },
-   "id": "b0cd2d20-9d32-44e0-a8ed-cc7de47afb42",
+   "id": "0ac75cd0-d316-4d97-8fbd-68d1b2576492",
    "name": "Email Manager",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
@@ -347,7 +347,7 @@
     "completionMessage": "={{ $('Diagnose').first().json.summary_ar + ' · ' + $('Diagnose').first().json.actions_now.join(' · ') }}",
     "options": {}
    },
-   "id": "d2b857d5-1972-4968-8b06-dac534d7fbf5",
+   "id": "7094248c-6487-4ab2-a843-f196063d1dc6",
    "name": "Show Diagnosis",
    "type": "n8n-nodes-base.form",
    "typeVersion": 2.5,
@@ -363,7 +363,7 @@
     "completionMessage": "={{ $json.error }}",
     "options": {}
    },
-   "id": "53c354be-9cfe-44c2-8ef6-9b2f77981af9",
+   "id": "76b938cf-4ec0-438b-8084-6f0e0aebf9ff",
    "name": "Show Photo Problem",
    "type": "n8n-nodes-base.form",
    "typeVersion": 2.5,
@@ -386,7 +386,7 @@
      ]
     }
    },
-   "id": "8bf828ab-0db6-45f3-909f-1c95f1c878e8",
+   "id": "4380997c-4f49-4595-a666-582d4263ae53",
    "name": "Sunday 08:00",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.3,
@@ -409,7 +409,7 @@
     },
     "options": {}
    },
-   "id": "3bf5a52e-0664-4dda-87c2-e5339a6a5cb5",
+   "id": "eb581555-4c26-42a2-a7c3-40f2e02be8bc",
    "name": "Report Decisions",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -424,8 +424,8 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
    "executeOnce": true
   },
   {
@@ -442,7 +442,7 @@
     },
     "options": {}
    },
-   "id": "89a4a75b-c6bf-44e3-8cdf-1c0c1f060762",
+   "id": "22114e0c-c954-4646-990a-c7a14ff1f544",
    "name": "Report Fields",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -457,8 +457,8 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
    "executeOnce": true
   },
   {
@@ -475,7 +475,7 @@
     },
     "options": {}
    },
-   "id": "9e29c8b6-dd48-4994-8e03-4f20794bf5ae",
+   "id": "8c1fa0bd-ae6c-4038-ba30-f76ed343bd02",
    "name": "Report Diagnoses",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -490,8 +490,8 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
    "executeOnce": true
   },
   {
@@ -508,7 +508,7 @@
     },
     "options": {}
    },
-   "id": "08664d28-697f-426a-a228-c7e9caab283b",
+   "id": "53ab2e40-ded1-4b23-8f84-3af2d3c4dcce",
    "name": "Report Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -523,15 +523,15 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
    "executeOnce": true
   },
   {
    "parameters": {
     "jsCode": "const S = Object.fromEntries($('Report Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\n\n// Water actually applied versus a fixed daily schedule, per field, plus skipped irrigations and plant health.\nconst today = $now.setZone('Africa/Cairo').startOf('day'), from = today.minus({ days: 7 }).toFormat('yyyy-MM-dd');\nconst dec = $('Report Decisions').all().map(i => i.json).filter(d => d.decision_id && String(d.date) >= from);\nconst fields = $('Report Fields').all().map(i => i.json).filter(f => f.field_id);\nconst base = num(S.baseline_mm_day, 5), price = num(S.water_cost_egp_m3, 1.8);\nconst per = fields.map(f => { const mine = dec.filter(d => d.field_id === f.field_id);\n  const used = mine.filter(d => d.status === 'done').reduce((s, d) => s + num(d.m3), 0);\n  const fixed = Math.round(base * num(f.kc, 1) / 1000 * num(f.area_feddan) * 4200 * 7);\n  return { name: f.name, crop: f.crop, used: Math.round(used), fixed, skipped: mine.filter(d => d.action === 'skip' || d.status === 'skipped').length, moisture: f.moisture }; });\nconst used = per.reduce((s, p) => s + p.used, 0), fixed = per.reduce((s, p) => s + p.fixed, 0), saved = Math.max(0, fixed - used);\nconst dx = $('Report Diagnoses').all().map(i => i.json).filter(d => String(d.time) >= from);\nconst sick = dx.filter(d => d.healthy !== 'yes');\nconst esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:680px\"><h2>🌾 Weekly water report · ${esc(S.farm_name)}</h2>\n<p><b>${used.toLocaleString('en')} m³</b> applied vs <b>${fixed.toLocaleString('en')} m³</b> on a fixed ${base} mm/day schedule · saved <b>${saved.toLocaleString('en')} m³</b> (${fixed ? Math.round(saved / fixed * 100) : 0}%) ≈ <b>${Math.round(saved * price).toLocaleString('en')} EGP</b> in pumping.</p>\n<table style=\"border-collapse:collapse;width:100%\">${per.map(p => `<tr><td style=\"padding:6px;border-bottom:1px solid #eee\"><b>${esc(p.name)}</b><br><small>${esc(p.crop)}</small></td><td style=\"padding:6px;border-bottom:1px solid #eee\">${p.used} / ${p.fixed} m³</td><td style=\"padding:6px;border-bottom:1px solid #eee\">${p.skipped} skipped</td><td style=\"padding:6px;border-bottom:1px solid #eee\">soil ${p.moisture}%</td></tr>`).join('')}</table>\n<p><b>Plant health:</b> ${dx.length} photos checked · ${sick.length} problems${sick.length ? ': ' + sick.slice(0, 6).map(d => esc(d.issue) + ' (' + esc(d.field_id) + ', ' + esc(d.severity) + ')').join(', ') : ''}.</p></div>`;\nreturn [{ json: { html, to: S.manager_email, chat: S.telegram_chat_id || '', tg: `🌾 <b>Week:</b> ${used} m³ used · ${saved} m³ saved (${fixed ? Math.round(saved / fixed * 100) : 0}%) · ${sick.length} plant problems` } }];"
    },
-   "id": "23e4a7d0-44f6-46cc-92c4-5cec135a8c25",
+   "id": "b55070ef-b31f-4838-acf0-1aeb823b6692",
    "name": "Weekly Water Report",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -550,7 +550,7 @@
      "appendAttribution": false
     }
    },
-   "id": "c0d5e6c1-1eec-4ebb-bce6-a5770d8a97a8",
+   "id": "e8f2a9db-30b5-4a40-977b-0edec37bafb7",
    "name": "Email Water Report",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
@@ -576,7 +576,7 @@
      },
      "conditions": [
       {
-       "id": "31962827-2a4d-42e1-8bac-6ea0af67b38a",
+       "id": "899e4992-aa75-4f07-8a7b-f940c234acf3",
        "leftValue": "={{ !!$('Weekly Water Report').first().json.chat }}",
        "rightValue": "",
        "operator": {
@@ -590,7 +590,7 @@
     },
     "options": {}
    },
-   "id": "9a00e731-1535-4e1e-a759-e9616a2fc801",
+   "id": "ed222c64-e884-4b32-86a7-2dbc2cf6fa76",
    "name": "Telegram Set?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -608,7 +608,7 @@
      "parse_mode": "HTML"
     }
    },
-   "id": "fdcf012b-fae9-4020-9694-ed5a9c1e459e",
+   "id": "7031f849-56cf-433e-a2a4-0b7a08e14153",
    "name": "Report on Telegram",
    "type": "n8n-nodes-base.telegram",
    "typeVersion": 1.2,
@@ -625,7 +625,7 @@
   },
   {
    "parameters": {},
-   "id": "83aacb46-a7bd-49c1-a04b-c74b557666fd",
+   "id": "24e7fa5b-1b89-48c2-ae09-1f07ed19cc5e",
    "name": "When Any Mazraa Workflow Fails",
    "type": "n8n-nodes-base.errorTrigger",
    "typeVersion": 1,
@@ -638,7 +638,7 @@
    "parameters": {
     "jsCode": "const e = $json.execution || {}, wf = $json.workflow || {};\nreturn [{ json: { time: $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm'), workflow: wf.name || '', node: e.lastNodeExecuted || '', message: String(e.error?.message || 'Unknown error').slice(0, 500) } }];"
    },
-   "id": "1f14a209-309f-4c0c-a98b-1f0808cf4dfc",
+   "id": "e5bed100-d474-4cc4-a0e0-7583f1d4cd8f",
    "name": "Error Row",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -672,7 +672,7 @@
      "useAppend": true
     }
    },
-   "id": "427df404-ab93-4304-8a94-5784528131c8",
+   "id": "1163d05d-7b51-4ed9-8287-2031927bb761",
    "name": "Log Error",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -686,8 +686,8 @@
     }
    },
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000
+   "maxTries": 5,
+   "waitBetweenTries": 5000
   },
   {
    "parameters": {
@@ -703,7 +703,7 @@
     },
     "options": {}
    },
-   "id": "f3b08756-e37e-41b2-8507-013ba8a7ecf0",
+   "id": "294ab1a6-626b-4632-8da6-f699522c00c9",
    "name": "Alert Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -718,8 +718,8 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
    "executeOnce": true
   },
   {
@@ -732,7 +732,7 @@
      "appendAttribution": false
     }
    },
-   "id": "8049f4b2-7b34-4d49-baeb-b476a8f845ae",
+   "id": "7daa4a12-8427-4750-991c-c4ccac377408",
    "name": "Email Error",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,

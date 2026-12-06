@@ -13,7 +13,7 @@
      ]
     }
    },
-   "id": "bab8edc7-e591-467a-a0d9-d78b346f104f",
+   "id": "b9b9955c-d92c-49a8-ab62-95c88ba6f3ca",
    "name": "Every 2 Hours",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.3,
@@ -36,7 +36,7 @@
     },
     "options": {}
    },
-   "id": "53d30a6c-fdda-40a1-9123-0beb8564e956",
+   "id": "202aebd2-38f2-47d6-bd49-eef292ebc485",
    "name": "Read Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -51,8 +51,8 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
    "executeOnce": true
   },
   {
@@ -63,7 +63,7 @@
      "timeout": 20000
     }
    },
-   "id": "58947cd4-6bce-44f8-9a21-c84caf654a46",
+   "id": "33c282ed-d6ca-4930-b2d4-5149a847c744",
    "name": "Weather Last Hours",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -88,7 +88,7 @@
     },
     "options": {}
    },
-   "id": "64124ec7-b18b-4702-9471-224266c960a3",
+   "id": "f150c551-fa91-4b84-8990-982c55c8a02d",
    "name": "Read Fields",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -103,15 +103,15 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
    "executeOnce": true
   },
   {
    "parameters": {
     "jsCode": "const S = Object.fromEntries($('Read Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\nconst parseT = s => { const d = DateTime.fromFormat(String(s || ''), 'yyyy-MM-dd H:mm', { zone: 'Africa/Cairo' }); return d.isValid ? d : null; };\n\n// A field is alerted at most once every 6 hours.\nfunction alertsFor(f, now) {\n  const out = [], fc = num(f.fc), wp = num(f.wp), m = num(f.moisture), crit = wp + 0.25 * (fc - wp);\n  if (m <= crit) out.push({ type: 'dry', text: `${f.name} (${f.crop}): soil moisture ${m.toFixed(1)}% is close to the wilting point (${wp}%). Irrigate today.` });\n  if (num(f.ec) > num(f.ec_max)) out.push({ type: 'salt', text: `${f.name} (${f.crop}): salinity ${num(f.ec).toFixed(1)} dS/m is above the ${f.ec_max} limit for this crop. Add a leaching fraction to the next irrigation.` });\n  if (String(f.battery) !== '' && num(f.battery, 100) < 15) out.push({ type: 'battery', text: `${f.name}: sensor battery at ${f.battery}%.` });\n  const last = parseT(String(f.last_alert || '').split('|')[1]);\n  if (!out.length || (last && now.diff(last, 'hours').hours < 6)) return [];\n  return out.map(a => ({ ...a, field_id: f.field_id }));\n}\n\n// Until real probes are installed, each field's sensor is simulated from real weather: the crop uses ET0 x Kc, rain adds water.\nconst now = $now.setZone('Africa/Cairo'), stamp = now.toFormat('yyyy-MM-dd HH:mm');\nconst h = $('Weather Last Hours').first().json.hourly || {};\nconst et0 = (h.et0_fao_evapotranspiration || []).slice(0, 2).reduce((s, x) => s + num(x), 0) || (now.hour >= 8 && now.hour <= 17 ? 0.7 : 0.1);\nconst rain = (h.precipitation || []).slice(0, 2).reduce((s, x) => s + num(x), 0);\nconst air = num((h.temperature_2m || [])[1], 18);\nconst fields = [], readings = [], alerts = [];\n// Fields with a real probe are skipped while it reports (last 6 hours); if it goes silent, the model takes over again.\nconst fresh = f => f.sensor === 'device' && (() => { const t = parseT(f.updated_at); return t && now.diff(t, 'hours').hours < 6; })();\nfor (const f of $('Read Fields').all().map(i => i.json).filter(x => x.field_id && !fresh(x))) {\n  const root = num(f.root_cm) * 10, fc = num(f.fc), wp = num(f.wp);\n  let m = num(f.moisture, fc * 0.7);\n  m -= et0 * num(f.kc, 1) / root * 100;                   // water used by the crop\n  m += (rain >= 1 ? 0.8 * rain : 0) / root * 100;         // useful rain\n  m += (Math.random() - 0.5) * 0.15;                       // probe noise\n  m = Math.max(wp - 1, Math.min(fc + 1, m));\n  const ec = num(f.ec) + (m < (fc + wp) / 2 ? 0.006 : 0.002) + (Math.random() - 0.5) * 0.01;\n  const bat = Math.max(5, num(f.battery, 100) - (Math.random() < 0.15 ? 1 : 0));\n  const st = Number((air - 2 + (Math.random() - 0.5)).toFixed(1));\n  const nf = { ...f, moisture: Number(m.toFixed(1)), ec: Number(ec.toFixed(2)), battery: bat, soil_temp: st, updated_at: stamp };\n  fields.push({ field_id: f.field_id, moisture: nf.moisture, ec: nf.ec, battery: bat, soil_temp: st, updated_at: stamp, sensor: 'sim' });\n  readings.push({ time: stamp, field_id: f.field_id, moisture: nf.moisture, soil_temp: st, ec: nf.ec, battery: bat, source: 'sim' });\n  alerts.push(...alertsFor(nf, now));\n}\nreturn [{ json: { via: 'sim', fields, readings, alerts, S } }];"
    },
-   "id": "7575c10f-9787-40d8-90dc-5f022ea0fd86",
+   "id": "7f3ed90e-69f8-4cda-858c-2705d0a3ea04",
    "name": "Simulate Sensors",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -127,7 +127,7 @@
     "responseMode": "responseNode",
     "options": {}
    },
-   "id": "43e29c63-2723-4aa7-879a-3a234ba65be6",
+   "id": "4686f54a-6073-4518-9fdd-6a25bc872a41",
    "name": "Sensor Reading (Device API)",
    "type": "n8n-nodes-base.webhook",
    "typeVersion": 2,
@@ -135,7 +135,7 @@
     0,
     300
    ],
-   "webhookId": "a2b42866-2a6c-41ae-9a0f-89e499731457"
+   "webhookId": "d5bc873c-64ea-470f-ae35-554c39d0680c"
   },
   {
    "parameters": {
@@ -151,7 +151,7 @@
     },
     "options": {}
    },
-   "id": "34482d56-91ee-4708-a8cf-7de43761f02c",
+   "id": "d7aa0b1b-de29-471d-83bc-7e7a057b7ce5",
    "name": "Device Settings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -166,8 +166,8 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
    "executeOnce": true
   },
   {
@@ -184,7 +184,7 @@
     },
     "options": {}
    },
-   "id": "334e1658-7a7e-463f-8793-abd027f45135",
+   "id": "e4c34b31-d5fa-4517-b533-1c9abe936928",
    "name": "Device Fields",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -199,15 +199,15 @@
    },
    "alwaysOutputData": true,
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000,
+   "maxTries": 5,
+   "waitBetweenTries": 5000,
    "executeOnce": true
   },
   {
    "parameters": {
     "jsCode": "const S = Object.fromEntries($('Device Settings').all().map(i => [String(i.json.key || '').trim(), String(i.json.value ?? '').trim()]).filter(r => r[0]));const num = (v, d = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : d; };\nconst parseT = s => { const d = DateTime.fromFormat(String(s || ''), 'yyyy-MM-dd H:mm', { zone: 'Africa/Cairo' }); return d.isValid ? d : null; };\n\n// A field is alerted at most once every 6 hours.\nfunction alertsFor(f, now) {\n  const out = [], fc = num(f.fc), wp = num(f.wp), m = num(f.moisture), crit = wp + 0.25 * (fc - wp);\n  if (m <= crit) out.push({ type: 'dry', text: `${f.name} (${f.crop}): soil moisture ${m.toFixed(1)}% is close to the wilting point (${wp}%). Irrigate today.` });\n  if (num(f.ec) > num(f.ec_max)) out.push({ type: 'salt', text: `${f.name} (${f.crop}): salinity ${num(f.ec).toFixed(1)} dS/m is above the ${f.ec_max} limit for this crop. Add a leaching fraction to the next irrigation.` });\n  if (String(f.battery) !== '' && num(f.battery, 100) < 15) out.push({ type: 'battery', text: `${f.name}: sensor battery at ${f.battery}%.` });\n  const last = parseT(String(f.last_alert || '').split('|')[1]);\n  if (!out.length || (last && now.diff(last, 'hours').hours < 6)) return [];\n  return out.map(a => ({ ...a, field_id: f.field_id }));\n}\n\n// Real probes (or a LoRaWAN gateway) post JSON with the farm's device key in the x-device-key header.\nconst r = $('Sensor Reading (Device API)').first().json, b = r.body || {};\nif (!S.device_key || r.headers?.['x-device-key'] !== S.device_key) return [{ json: { ok: false, status: 401, error: 'Invalid or missing x-device-key header.' } }];\nconst f = $('Device Fields').all().map(i => i.json).find(x => x.field_id === b.field_id);\nif (!f) return [{ json: { ok: false, status: 400, error: 'Unknown field_id.' } }];\nconst m = num(b.moisture, NaN), ec = num(b.ec, num(f.ec)), st = num(b.soil_temp, num(f.soil_temp)), bat = num(b.battery, num(f.battery, 100));\nif (!(m >= 0 && m <= 60) || ec < 0 || ec > 30) return [{ json: { ok: false, status: 400, error: 'moisture must be 0-60 (% by volume) and ec 0-30 dS/m.' } }];\nconst now = $now.setZone('Africa/Cairo'), stamp = now.toFormat('yyyy-MM-dd HH:mm');\nconst nf = { ...f, moisture: m, ec, soil_temp: st, battery: bat, updated_at: stamp, sensor: 'device' };\nreturn [{ json: { ok: true, via: 'device', fields: [{ field_id: f.field_id, moisture: m, ec, soil_temp: st, battery: bat, updated_at: stamp, sensor: 'device' }],\n  readings: [{ time: stamp, field_id: f.field_id, moisture: m, soil_temp: st, ec, battery: bat, source: 'device' }], alerts: alertsFor(nf, now), S } }];"
    },
-   "id": "7abd690e-2186-41e4-bd18-49abe4e4f742",
+   "id": "e2d5193a-0044-4621-b952-10cb89a6a7e4",
    "name": "Check Device",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -227,7 +227,7 @@
      },
      "conditions": [
       {
-       "id": "5c7cd876-6c7e-41fa-9cde-a5ae661324b9",
+       "id": "cdf9480a-bcb6-4245-b78c-52558396243b",
        "leftValue": "={{ $json.ok }}",
        "rightValue": "",
        "operator": {
@@ -241,7 +241,7 @@
     },
     "options": {}
    },
-   "id": "ed69d9ff-0a34-40d8-8987-49fefd55e99a",
+   "id": "edf0650d-ba7e-4b94-8238-2c05af66bc78",
    "name": "Device OK?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -256,7 +256,7 @@
     "responseBody": "={{ { ok: true, saved: $json.readings[0], alerts: $json.alerts.length } }}",
     "options": {}
    },
-   "id": "585ac5dc-1229-4169-8dd2-3cad6166cd43",
+   "id": "bf4b4e1d-3d35-4d8c-885b-70903395f316",
    "name": "Accept Reading",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -273,7 +273,7 @@
      "responseCode": "={{ $json.status }}"
     }
    },
-   "id": "cdfe991e-a4db-4916-9134-3968aae88f92",
+   "id": "d4f90bc8-605c-4983-920d-c2ef2af94590",
    "name": "Reject Reading",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.1,
@@ -286,7 +286,7 @@
    "parameters": {
     "jsCode": "// One shape from both paths: field updates, readings and alerts.\nreturn [{ json: $input.first().json }];"
    },
-   "id": "1330653e-0ea4-47ab-a647-fb9660386ef4",
+   "id": "7e490321-71fd-4cbc-b1ee-1e7655028f18",
    "name": "Sensor State",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -299,7 +299,7 @@
    "parameters": {
     "jsCode": "return $('Sensor State').first().json.fields.map(f => ({ json: f }));"
    },
-   "id": "35a246ef-a6ad-47cb-ab87-6dd6495b9582",
+   "id": "1d9c4e7d-3719-42a1-a2be-d60dec6c496f",
    "name": "Field Updates",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -333,7 +333,7 @@
     },
     "options": {}
    },
-   "id": "1b718fb7-72c4-40f0-971e-27e78e0301f0",
+   "id": "dd28108d-8194-4eec-ade3-860422c6d076",
    "name": "Update Fields",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -347,14 +347,14 @@
     }
    },
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000
+   "maxTries": 5,
+   "waitBetweenTries": 5000
   },
   {
    "parameters": {
     "jsCode": "return $('Sensor State').first().json.readings.map(r => ({ json: r }));"
    },
-   "id": "f0cac964-74aa-4b7c-86e3-267cfc73e920",
+   "id": "17e6a6d7-09a2-422b-b374-04deffc2511d",
    "name": "Reading Rows",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -389,7 +389,7 @@
      "useAppend": true
     }
    },
-   "id": "a8cab86b-62b0-4dbb-b2f0-65556d5f3aa2",
+   "id": "6dce1ab8-ce1f-4edd-9969-3cd6ba12791a",
    "name": "Save Readings",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -403,14 +403,14 @@
     }
    },
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000
+   "maxTries": 5,
+   "waitBetweenTries": 5000
   },
   {
    "parameters": {
     "jsCode": "// Builds one alert message for the farm manager; nothing is sent when every field is fine.\nconst s = $('Sensor State').first().json, S = s.S || {};\nif (!s.alerts.length) return [];\nconst icon = { dry: '💧', salt: '🧂', battery: '🔋' };\nconst esc = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:640px\"><h2>🌱 Field alert · ${esc(S.farm_name)}</h2>` + s.alerts.map(a => `<p>${icon[a.type] || '⚠️'} ${esc(a.text)}</p>`).join('') +\n  `<p><a href=\"${esc(S.site_url)}\">Open the farm board</a></p></div>`;\nconst tg = '🌱 <b>Field alert</b>\\n' + s.alerts.map(a => (icon[a.type] || '⚠️') + ' ' + esc(a.text)).join('\\n');\nconst stamp = $now.setZone('Africa/Cairo').toFormat('yyyy-MM-dd HH:mm');\nreturn [{ json: { html, tg, to: S.manager_email, chat: S.telegram_chat_id || '', count: s.alerts.length,\n  marks: [...new Set(s.alerts.map(a => a.field_id))].map(id => ({ field_id: id, last_alert: s.alerts.filter(a => a.field_id === id).map(a => a.type).join('+') + '|' + stamp })) } }];"
    },
-   "id": "b9e18ed2-43c7-4c34-b674-6d2464c8c10d",
+   "id": "347f57df-431e-42b1-8683-0e436821f628",
    "name": "Any Alerts?",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -430,7 +430,7 @@
      "appendAttribution": false
     }
    },
-   "id": "1c86f202-7084-4bd3-85f1-f1a66937c8f4",
+   "id": "24cc31cd-acbb-4357-9a6a-a213415602d0",
    "name": "Email Alert",
    "type": "n8n-nodes-base.gmail",
    "typeVersion": 2.1,
@@ -456,7 +456,7 @@
      },
      "conditions": [
       {
-       "id": "34a8b0f9-bd13-4a22-812b-37e7ba0b8574",
+       "id": "2e47783a-7fc5-4e95-bb02-c0fa84d79dcb",
        "leftValue": "={{ !!$('Any Alerts?').first().json.chat }}",
        "rightValue": "",
        "operator": {
@@ -470,7 +470,7 @@
     },
     "options": {}
    },
-   "id": "fbd530a8-8b51-4460-aba9-f256c6c00b1d",
+   "id": "c3d45241-aacc-4ebc-8498-47ee9096f28b",
    "name": "Telegram Set?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.3,
@@ -488,7 +488,7 @@
      "parse_mode": "HTML"
     }
    },
-   "id": "27d9377b-bbba-42cd-aae0-31bfd028a71a",
+   "id": "7f026e5a-6a66-4421-8914-c4c6cb2ca996",
    "name": "Alert on Telegram",
    "type": "n8n-nodes-base.telegram",
    "typeVersion": 1.2,
@@ -507,7 +507,7 @@
    "parameters": {
     "jsCode": "return $('Any Alerts?').first().json.marks.map(m => ({ json: m }));"
    },
-   "id": "1a50ff82-effb-44a5-98c5-ac945c7ee48b",
+   "id": "a5ed32d7-8a3e-4c1f-a4f6-73ac5e8cee51",
    "name": "Alert Marks",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -541,7 +541,7 @@
     },
     "options": {}
    },
-   "id": "8448c905-12cf-4225-b05b-4a05d3411a02",
+   "id": "2f5bc83d-b05d-48df-ba78-727902799426",
    "name": "Mark Alerted",
    "type": "n8n-nodes-base.googleSheets",
    "typeVersion": 4.7,
@@ -555,8 +555,8 @@
     }
    },
    "retryOnFail": true,
-   "maxTries": 4,
-   "waitBetweenTries": 15000
+   "maxTries": 5,
+   "waitBetweenTries": 5000
   }
  ],
  "connections": {

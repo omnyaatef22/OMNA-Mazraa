@@ -3,7 +3,7 @@
  "nodes": [
   {
    "parameters": {},
-   "id": "ede492ff-e9b3-4c2e-b608-eacdd6f3a4a5",
+   "id": "eaf15d85-62cf-42ef-97f6-b46449e78a83",
    "name": "Run Setup",
    "type": "n8n-nodes-base.manualTrigger",
    "typeVersion": 1,
@@ -20,7 +20,7 @@
     "nodeCredentialType": "gmailOAuth2",
     "options": {}
    },
-   "id": "d511ec6d-e30e-4ebc-9855-c0737e6fd25c",
+   "id": "98835987-2e0e-4b05-9b37-146090f698cb",
    "name": "Get Gmail Address",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -46,7 +46,7 @@
     "jsonBody": "{\"properties\": {\"title\": \"Mazraa \\u00b7 Smart Farm Desk\", \"timeZone\": \"Africa/Cairo\"}, \"sheets\": [{\"properties\": {\"title\": \"Fields\", \"gridProperties\": {\"frozenRowCount\": 1}}}, {\"properties\": {\"title\": \"Readings\", \"gridProperties\": {\"frozenRowCount\": 1}}}, {\"properties\": {\"title\": \"Decisions\", \"gridProperties\": {\"frozenRowCount\": 1}}}, {\"properties\": {\"title\": \"Diagnoses\", \"gridProperties\": {\"frozenRowCount\": 1}}}, {\"properties\": {\"title\": \"Settings\", \"gridProperties\": {\"frozenRowCount\": 1}}}, {\"properties\": {\"title\": \"Errors\", \"gridProperties\": {\"frozenRowCount\": 1}}}]}",
     "options": {}
    },
-   "id": "ca2496d9-d1e3-4927-98cc-66e5172ae3c1",
+   "id": "9ac45b20-af67-4b98-aef8-a869c986bbb0",
    "name": "Create Spreadsheet",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -64,7 +64,7 @@
    "parameters": {
     "jsCode": "// Header rows for every tab plus the starting data.\nconst TABS = {\"Fields\": [\"field_id\", \"name\", \"crop\", \"stage\", \"area_feddan\", \"irrigation\", \"soil\", \"kc\", \"root_cm\", \"fc\", \"wp\", \"mad\", \"ec_max\", \"flow_m3h\", \"valve\", \"sensor\", \"map_x\", \"map_y\", \"map_w\", \"map_h\", \"moisture\", \"soil_temp\", \"ec\", \"battery\", \"updated_at\", \"last_irrigated\", \"last_alert\"], \"Readings\": [\"time\", \"field_id\", \"moisture\", \"soil_temp\", \"ec\", \"battery\", \"source\"], \"Decisions\": [\"decision_id\", \"date\", \"field_id\", \"field\", \"crop\", \"action\", \"moisture\", \"depletion_pct\", \"net_mm\", \"gross_mm\", \"m3\", \"minutes\", \"start_at\", \"reason\", \"ai_note\", \"ai_note_ar\", \"status\", \"token\", \"decided_at\", \"decided_by\"], \"Diagnoses\": [\"time\", \"source\", \"field_id\", \"crop\", \"healthy\", \"issue\", \"issue_ar\", \"type\", \"severity\", \"confidence\", \"summary\", \"actions\", \"see_expert\"], \"Settings\": [\"key\", \"value\"], \"Errors\": [\"time\", \"workflow\", \"node\", \"message\"]};\nconst email = $('Get Gmail Address').first().json.emailAddress || 'omnya22@outlook.com';\nconst now = $now.setZone('Africa/Cairo');\nconst rnd = n => Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');\n\nconst F = [[\"F1\", \"North Pivot\", \"Wheat\", \"Tillering\", 12, \"pivot\", \"sandy loam\", 0.75, 60, 22, 9, 0.55, 6.0, 150, \"V-01\", 0, 0, 46, 54, 16.8, 3.1], [\"F2\", \"East Block\", \"Potato\", \"Tuber initiation\", 8, \"sprinkler\", \"sandy\", 1.05, 40, 16, 6, 0.35, 2.5, 120, \"V-02\", 48, 0, 52, 30, 12.4, 1.9], [\"F3\", \"Greenhouse 1\", \"Tomato\", \"Flowering\", 2, \"drip\", \"sandy + compost\", 1.1, 40, 18, 7, 0.4, 3.0, 40, \"V-03\", 48, 32, 24, 22, 14.6, 2.4], [\"F4\", \"Orchard\", \"Navel orange\", \"Fruit maturing\", 15, \"drip\", \"sandy loam\", 0.65, 90, 20, 8, 0.5, 2.2, 120, \"V-04\", 0, 56, 58, 44, 15.9, 2.6], [\"F5\", \"South Strip\", \"Onion\", \"Bulb growth\", 6, \"sprinkler\", \"sandy loam\", 0.9, 35, 20, 8, 0.3, 2.0, 100, \"V-05\", 74, 32, 26, 22, 15.2, 1.6], [\"F6\", \"West Paddock\", \"Berseem (clover)\", \"Regrowth after cut\", 10, \"sprinkler\", \"loam\", 1.0, 50, 24, 10, 0.5, 3.0, 140, \"V-06\", 60, 56, 40, 44, 19.4, 2.1]];\nconst stamp = now.toFormat('yyyy-MM-dd HH:mm');\nconst fields = F.map(f => [f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[10], f[11], f[12], f[13], f[14], 'sim', f[15], f[16], f[17], f[18],\n  f[19], 17, f[20], 96, stamp, now.minus({ days: 3 }).toFormat('yyyy-MM-dd'), '']);\n// 36 hours of history at 2-hour steps, drying slowly towards today's value (more loss in daytime).\nconst readings = [];\nfor (const f of F) for (let k = 18; k >= 1; k--) {\n  const t = now.minus({ hours: 2 * k }), day = t.hour >= 8 && t.hour <= 17 ? 1 : 0.25;\n  const m = f[19] + k * 0.11 * f[7] * day * (40 / f[8]) + (Math.random() - 0.5) * 0.2;\n  readings.push([t.toFormat('yyyy-MM-dd HH:mm'), f[0], Number(m.toFixed(1)), Number((14 + 6 * day + Math.random()).toFixed(1)), Number((f[20] - k * 0.004).toFixed(2)), 97, 'sim']);\n}\nreadings.sort((a, b) => a[0] < b[0] ? -1 : 1);\nconst rows = {\n  Fields: fields,\n  Readings: readings,\n  Settings: [['farm_name', 'Mazraat El Nada (sample farm)'], ['farm_place', 'Wadi El Natrun, Beheira'], ['farm_lat', '30.40'], ['farm_lng', '30.35'],\n             ['manager_email', email], ['telegram_chat_id', ''], ['n8n_base', 'https://zesty-charting-overflow.ngrok-free.dev/'],\n             ['site_url', 'https://omnyaatef22.github.io/OMNA-Mazraa/'], ['device_key', rnd(20)], ['water_cost_egp_m3', '1.8'], ['baseline_mm_day', '5']],\n};\n\nconst data = Object.entries(TABS).map(([t, cols]) => ({ range: t + '!A1', values: [cols] }));\nfor (const [t, vals] of Object.entries(rows)) if (vals.length) data.push({ range: t + '!A2', values: vals });\nconst sheet = $('Create Spreadsheet').first().json;\nreturn [{ json: { spreadsheetId: sheet.spreadsheetId, url: sheet.spreadsheetUrl, body: { valueInputOption: 'RAW', data } } }];"
    },
-   "id": "b23f3354-de31-4c64-a341-82c04bc3393b",
+   "id": "d82e48f4-d916-4936-b5dc-1f40bc8decaa",
    "name": "Build Starting Data",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -84,7 +84,7 @@
     "jsonBody": "={{ JSON.stringify($json.body) }}",
     "options": {}
    },
-   "id": "362eda53-febf-4c98-ba82-e067c0c04426",
+   "id": "c8b3938d-4be1-48c6-9bd1-6aa825f6c271",
    "name": "Fill Tabs",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -102,7 +102,7 @@
    "parameters": {
     "jsCode": "return [{ json: { spreadsheetId: $('Build Starting Data').first().json.spreadsheetId, url: $('Build Starting Data').first().json.url } }];"
    },
-   "id": "810eb94a-f98d-46fd-8a1c-168afaa45438",
+   "id": "cb996698-6379-4110-b1bf-ef418f8301c7",
    "name": "Spreadsheet Ready",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
