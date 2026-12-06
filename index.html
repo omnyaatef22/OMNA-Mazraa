@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mazraa · Smart farm & irrigation</title>
+<meta name="description" content="Mazraa (مزرعة) is an n8n farm desk: soil sensors, FAO-56 irrigation planning with live weather, valve approvals, an AI leaf doctor and an AI agronomist.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,400..800,50..100&family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--sand:#EFE8D8;--sand2:#E6DCC6;--paper:#FBF8F0;--ink:#22301F;--ink2:#4A5544;--muted:#7C8B6E;--line:#D9CFB6;--olive:#2F5D3A;--leaf:#5E8C3A;--terra:#B5532F;--water:#1F6FB2;--water2:#7FB7E3;--wheat:#C9A24A;
+--serif:'Fraunces',Georgia,serif;--sans:'Instrument Sans',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace;--ar:'IBM Plex Sans Arabic',sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--sand);color:var(--ink);font:400 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .35 0 0 0 0 .25 0 0 0 .18 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");z-index:0}
+main,nav,footer{position:relative;z-index:1}
+a{color:var(--olive)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+.kick{font:500 .72rem/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--terra)}
+h1,h2,h3{font-family:var(--serif);font-variation-settings:"SOFT" 100;font-weight:600;margin:0;line-height:1.05;letter-spacing:-.01em}
+h2{font-size:clamp(2rem,4vw,3rem)}
+h2 em,h1 em{font-style:italic;color:var(--olive);font-weight:500}
+.ar{font-family:var(--ar);direction:rtl}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);font:600 .92rem/1 var(--sans);text-decoration:none;cursor:pointer;transition:background .15s,color .15s}
+.btn:hover{background:var(--ink);color:var(--paper)} .btn.main{background:var(--olive);border-color:var(--olive);color:#fff} .btn.main:hover{background:var(--ink)}
+.btn:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:2px solid var(--terra);outline-offset:2px}
+nav{position:sticky;top:0;z-index:50;background:rgba(239,232,216,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:22px;height:62px}
+.logo{display:flex;align-items:center;gap:10px;font:600 1.25rem/1 var(--serif);color:var(--ink);text-decoration:none}
+.logo svg{width:30px;height:30px}
+nav .links{display:flex;gap:20px;margin-left:auto} nav .links a{color:var(--ink2);text-decoration:none;font-size:.92rem} nav .links a:hover{color:var(--olive)}
+.live{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--paper);font:500 .74rem/1 var(--mono);color:var(--muted);white-space:nowrap}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.live.on{color:var(--olive)} .live.on i{background:var(--leaf);box-shadow:0 0 0 4px rgba(94,140,58,.2)}
+.live.off{color:var(--terra)} .live.off i{background:var(--terra)}
+@media(max-width:820px){nav .links{display:none}nav .live{margin-left:auto}}
+/* hero */
+.hero{padding:64px 0 30px}
+.hero .g{display:grid;grid-template-columns:1.1fr 1fr;gap:50px;align-items:end}
+.hero h1{font-size:clamp(3.4rem,8vw,6.6rem);margin-top:16px}
+.hero h1 .arw{font:600 .5em/1 var(--ar);color:var(--terra);margin-left:12px}
+.hero p.lead{font-size:1.12rem;color:var(--ink2);max-width:52ch;margin:20px 0 26px}
+.hero .ctas{display:flex;gap:10px;flex-wrap:wrap}
+.almanac{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:20px 22px;box-shadow:0 30px 60px -40px rgba(60,50,20,.5)}
+.almanac .top{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px dashed var(--line);padding-bottom:12px;margin-bottom:12px}
+.almanac .top b{font:600 1.15rem var(--serif)} .almanac .top span{font:400 .78rem var(--mono);color:var(--muted)}
+.days{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.day{text-align:center;padding:10px 4px;border-radius:12px;background:var(--sand)}
+.day:first-child{background:var(--ink);color:var(--paper)}
+.day small{display:block;font:500 .68rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;opacity:.75}
+.day .t{font:600 1.3rem/1.2 var(--serif);margin:6px 0 2px}
+.day .w{font-size:.76rem;opacity:.85}
+.day .et{height:44px;display:flex;align-items:flex-end;justify-content:center;margin:8px 0 4px}
+.day .et i{width:16px;border-radius:4px 4px 0 0;background:var(--terra)}
+.day:first-child .et i{background:var(--wheat)}
+.day .r{font:500 .72rem var(--mono);color:var(--water)} .day:first-child .r{color:var(--water2)}
+.almanac .foot{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font:400 .76rem var(--mono);color:var(--muted)}
+@media(max-width:900px){.hero .g{grid-template-columns:1fr}}
+section{padding:66px 0;border-top:1px solid var(--line)}
+.shead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:14px 40px;margin-bottom:28px}
+.shead p{color:var(--ink2);max-width:58ch;margin:0}
+/* farm plan */
+.farm{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px}
+.plan{background:#D7C9A5;border-radius:18px;padding:14px;position:relative;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.plan svg{display:block;width:100%;height:auto;border-radius:10px}
+.plot{cursor:pointer}
+.plot rect.base{stroke:#F6F0E0;stroke-width:3;transition:filter .2s}
+.plot:hover rect.base,.plot.sel rect.base{filter:brightness(1.08)}
+.plot.sel rect.ring{stroke:var(--ink);stroke-width:4}
+.plot text{font:600 13px var(--sans);fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:3px}
+.plot text.s{font:500 10.5px var(--mono)}
+.plan .key{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:10px;font:500 .74rem var(--mono);color:var(--ink2)}
+.plan .key .grad{width:140px;height:9px;border-radius:5px;background:linear-gradient(90deg,#B5532F,#C9A24A,#5E8C3A,#1F6FB2)}
+.detail{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.detail .hd{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.detail h3{font-size:1.7rem}
+.detail .sub{color:var(--muted);font-size:.9rem}
+.tag{display:inline-block;padding:5px 10px;border-radius:999px;font:600 .72rem/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.t-irrigate,.t-pending{background:#DCEAF7;color:var(--water)} .t-done{background:var(--water);color:#fff} .t-wait{background:#E3EDD9;color:var(--olive)} .t-skip,.t-skipped{background:#F2E6C9;color:#7A6A2E} .t-replaced{background:#eee;color:#777}
+.soil{display:grid;grid-template-columns:86px 1fr;gap:16px;align-items:stretch}
+.col{position:relative;border-radius:12px;overflow:hidden;background:linear-gradient(#8B6B45,#6E5234);min-height:180px}
+.col .water{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(rgba(127,183,227,.85),rgba(31,111,178,.9));transition:height 1s}
+.col .mk{position:absolute;left:0;right:0;border-top:2px dashed rgba(255,255,255,.9)}
+.col .mk span{position:absolute;right:4px;top:-15px;font:600 .6rem var(--mono);color:#fff}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stats div{background:var(--sand);border-radius:10px;padding:9px 11px}
+.stats small{display:block;font:500 .64rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.stats b{font:600 1.15rem var(--serif)}
+.dec{border-left:4px solid var(--water);padding:4px 0 4px 14px}
+.dec b{font:600 1.05rem var(--serif)}
+.dec p{margin:4px 0 0;font-size:.9rem;color:var(--ink2)}
+.tip{background:#EEF3E6;border-radius:12px;padding:12px 14px;font-size:.9rem}
+.tip .ar{display:block;margin-top:6px;color:var(--ink2);font-size:.95rem}
+.spark{background:var(--sand);border-radius:12px;padding:10px}
+.spark svg{display:block;width:100%;height:120px}
+.spark .lbl{font:500 .66rem var(--mono);color:var(--muted);display:flex;justify-content:space-between}
+@media(max-width:900px){.farm{grid-template-columns:1fr}}
+/* plan table */
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px 18px;cursor:pointer;transition:transform .15s}
+.card:hover{transform:translateY(-2px)}
+.card .r1{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card b{font:600 1.15rem var(--serif)} .card .c{color:var(--muted);font-size:.84rem}
+.card .bar{height:8px;background:var(--sand2);border-radius:4px;margin:12px 0 8px;overflow:hidden;position:relative}
+.card .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.card .bar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.card .n{font:500 .8rem var(--mono);color:var(--ink2)}
+.totals{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.totals div{flex:1 1 200px;background:var(--ink);color:var(--paper);border-radius:16px;padding:16px 18px}
+.totals small{display:block;font:500 .66rem var(--mono);letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+.totals b{font:600 1.9rem/1.2 var(--serif)} .totals span{font-size:.84rem;opacity:.8}
+@media(max-width:900px){.board{grid-template-columns:1fr 1fr}}@media(max-width:560px){.board{grid-template-columns:1fr}}
+/* what if */
+.lab{display:grid;grid-template-columns:340px minmax(0,1fr);gap:22px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px}
+.sl{margin-bottom:18px}
+.sl label{display:flex;justify-content:space-between;font:600 .86rem var(--sans);margin-bottom:6px}
+.sl label output{font:500 .86rem var(--mono);color:var(--terra)}
+input[type=range]{width:100%;accent-color:var(--olive)}
+.res{display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:150px 110px 1fr;gap:12px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:.9rem}
+.row b{font:600 1rem var(--serif)} .row .rwhy{color:var(--ink2);font-size:.84rem}
+.row .q{font:500 .8rem var(--mono)}
+.sum{font:600 1.2rem var(--serif);margin:4px 0 8px}
+@media(max-width:900px){.lab{grid-template-columns:1fr}.row{grid-template-columns:1fr}}
+/* leaf & ask */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:26px;text-align:center;background:var(--sand);cursor:pointer;transition:border-color .15s}
+.drop:hover,.drop.over{border-color:var(--olive)}
+.drop img{max-width:100%;max-height:220px;border-radius:10px;display:block;margin:0 auto 10px}
+select,textarea,input[type=text]{width:100%;padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:#fff;font:400 .95rem var(--sans);color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+.f{margin:12px 0}
+.f label{display:block;font:600 .84rem var(--sans);margin-bottom:6px}
+.err{color:var(--terra);font-size:.9rem;margin:8px 0 0;min-height:1.2em}
+.diag{margin-top:16px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px;display:none}
+.diag.show{display:block}
+.diag h4{margin:6px 0 2px;font:600 1.45rem var(--serif)}
+.diag .ar{font-size:1.05rem;color:var(--ink2)}
+.diag ul{margin:8px 0;padding-left:18px;font-size:.9rem}
+.meter{height:6px;border-radius:3px;background:var(--sand2);overflow:hidden;margin:8px 0}
+.meter i{display:block;height:100%;background:var(--olive)}
+.tri-healthy{background:#E3EDD9;color:var(--olive)} .tri-watch{background:#F2E6C9;color:#7A6A2E} .tri-act-this-week{background:#F6DCCB;color:var(--terra)} .tri-act-today{background:var(--terra);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.chip{padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font:500 .84rem var(--sans);cursor:pointer;color:var(--ink2)}
+.chip.ar{font-family:var(--ar)}
+.chip:hover{border-color:var(--olive);color:var(--olive)}
+.answer{margin-top:14px;background:#EEF3E6;border-radius:14px;padding:16px 18px;display:none;white-space:pre-wrap}
+.answer.show{display:block}
+.small{font-size:.84rem;color:var(--muted)}
+.dx{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:6px}
+.dx li{display:flex;justify-content:space-between;gap:10px;font-size:.86rem;padding:8px 12px;background:var(--sand);border-radius:10px}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+/* workflows */
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.how div{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px;position:relative}
+.how .n{font:500 .7rem var(--mono);color:var(--terra);letter-spacing:.1em}
+.how h3{font-size:1.4rem;margin:8px 0 6px}
+.how p{margin:0 0 30px;color:var(--ink2);font-size:.9rem}
+.how .c{position:absolute;left:20px;bottom:16px;font:400 .74rem var(--mono);color:var(--muted)}
+.how a{position:absolute;right:20px;bottom:14px;font:600 .84rem var(--sans)}
+@media(max-width:900px){.how{grid-template-columns:1fr}}
+.xhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 30px;margin:54px 0 16px}
+.xhead h3{font-size:2rem}.xhead p{color:var(--ink2);max-width:56ch;font-size:.95rem;margin:0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tab{padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font:600 .86rem/1 var(--sans);color:var(--ink)}
+.tab[aria-selected=true]{background:var(--olive);color:#fff;border-color:var(--olive)}
+.explorer{display:grid;grid-template-columns:minmax(0,1fr) 320px;overflow:hidden;background:var(--paper);border:1px solid var(--line);border-radius:18px}
+.canvas{overflow:auto;background-color:#F4EEDF;background-image:radial-gradient(#D6CBB0 1px,transparent 1.2px);background-size:20px 20px;min-height:440px;max-height:640px;border-right:1px solid var(--line)}
+.canvas svg{display:block}
+.node{cursor:pointer} .node rect.box{fill:#FFFDF7;stroke:#CFC3A6;stroke-width:1.2;transition:stroke .2s,fill .2s}
+.node:hover rect.box,.node.sel rect.box{stroke:var(--olive);stroke-width:2}
+.node.run rect.box{stroke:var(--water);stroke-width:2.5;fill:#E7F1FA}
+.node.dim{opacity:.35}
+.node text{fill:var(--ink);font:600 11.5px var(--sans)} .node text.ty{fill:var(--muted);font:400 9.5px var(--mono)} .node .gl{font:600 9px var(--mono)}
+.edge{fill:none;stroke:#A89C80;stroke-width:1.4;opacity:.7} .edge.run{stroke:var(--water);opacity:1;stroke-width:2.2}
+.side{display:flex;flex-direction:column;min-width:0}
+.side .ctrl{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.side label{font:500 .7rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.side .r{display:flex;gap:8px}.side .r .btn{padding:10px 14px;font-size:.85rem}
+.log{list-style:none;margin:0;padding:10px 0;flex:1;overflow:auto;background:#22301F;color:#E3E8DA;font:400 .78rem/1.45 var(--mono);min-height:200px;max-height:460px}
+.log li{display:grid;grid-template-columns:14px 1fr;gap:8px;padding:3px 14px}
+.log li i{width:8px;height:8px;border-radius:50%;margin-top:5px;background:var(--water2)}
+.log li .k{color:#fff} .log li .v{color:#A9B59C}
+.log .empty{display:block;color:#A9B59C;padding:6px 14px}
+.inspect{padding:16px;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);font-size:.9rem}
+.inspect .ey{font:500 .68rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--terra)}
+.inspect .nt{color:var(--ink2)}
+@media (max-width:900px){.explorer{grid-template-columns:1fr}.canvas{border-right:0;border-bottom:1px solid var(--line)}}
+.why{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:50px}
+.why div{padding-top:16px;border-top:2px solid var(--olive)}
+.why b{font:600 1.25rem/1.25 var(--serif)} .why p{margin:8px 0 0;font-size:.92rem;color:var(--ink2)}
+@media(max-width:900px){.why{grid-template-columns:1fr}}
+footer{padding:40px 0 60px;border-top:1px solid var(--line);font-size:.88rem;color:var(--muted)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><a class="logo" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#2F5D3A"/><path d="M16 25c0-7 0-11 7-15-1 7-3 11-7 15zm0 0c0-5-1-8-6-11 0 5 2 8 6 11z" fill="#EFE8D8"/></svg>Mazraa</a>
+  <div class="links"><a href="#farm">Farm</a><a href="#plan">Today's plan</a><a href="#lab">What if</a><a href="#leaf">Leaf doctor</a><a href="#workflows">Workflows</a></div>
+  <span class="live" id="live"><i></i><span>connecting…</span></span></div></nav>
+<main>
+<header class="hero" id="top"><div class="wrap g">
+  <div><span class="kick">OMNA Automation Studio · agriculture</span>
+    <h1>Mazraa<span class="arw">مزرعة</span><br><em>waters by the numbers</em></h1>
+    <p class="lead">A smart farm desk built in n8n. Soil probes report every two hours, real weather sets how much water each crop uses, and every morning Mazraa decides which field needs water, how much, and for how long. The manager approves with one tap. A leaf doctor and an AI agronomist sit alongside.</p>
+    <div class="ctas"><a class="btn main" href="#farm">See the farm live</a><a class="btn" href="#leaf">Check a leaf</a></div></div>
+  <div class="almanac" aria-live="polite"><div class="top"><b id="farmName">Loading the farm…</b><span id="farmPlace"></span></div>
+    <div class="days" id="days"></div>
+    <div class="foot"><span>Bars: ET0, water the air pulls (mm)</span><span id="nowWx"></span></div></div>
+</div></header>
+
+<section id="farm"><div class="wrap">
+  <div class="shead"><div><span class="kick">Live from the Google Sheet</span><h2 style="margin-top:12px">The farm, <em>from above</em></h2></div>
+    <p>Each plot is a field in Mazraa's sheet, coloured by how much water its root zone holds. Pick one to see its soil column, the last 36 hours and today's decision. <span id="upd" class="small"></span></p></div>
+  <div class="farm">
+    <div class="plan"><svg id="planSvg" viewBox="0 0 1000 720" role="img" aria-label="Farm plan"></svg>
+      <div class="key"><span>dry</span><span class="grad"></span><span>full</span><span>· plot colour = water held between wilting point and field capacity</span></div></div>
+    <div class="detail" id="detail"><p class="small">Loading…</p></div>
+  </div>
+</div></section>
+
+<section id="plan"><div class="wrap">
+  <div class="shead"><div><span class="kick">Mazraa 2 · 05:15 every morning</span><h2 style="margin-top:12px">Today's <em>irrigation plan</em></h2></div>
+    <p>The FAO-56 water balance decides; Gemini only adds a tip. Fields that need water wait for the manager's tap on Approve, which opens the valve and refills the soil column.</p></div>
+  <div class="board" id="board"></div>
+  <div class="totals" id="totals"></div>
+</div></section>
+
+<section id="lab"><div class="wrap">
+  <div class="shead"><div><span class="kick">Mazraa 6 · same code as the planner</span><h2 style="margin-top:12px">What <em>if</em> tomorrow is different?</h2></div>
+    <p>Push the weather and the soil, and the live planner recalculates on this farm's real soil state. Nothing is saved and no valve moves.</p></div>
+  <div class="lab">
+    <div class="panel">
+      <div class="sl"><label for="sT">Max temperature <output id="oT"></output></label><input type="range" id="sT" min="8" max="46" step="1"></div>
+      <div class="sl"><label for="sR">Rain today <output id="oR"></output></label><input type="range" id="sR" min="0" max="30" step="1" value="0"></div>
+      <div class="sl"><label for="sW">Wind <output id="oW"></output></label><input type="range" id="sW" min="0" max="60" step="1"></div>
+      <div class="sl"><label for="sD">Soil drier by <output id="oD"></output></label><input type="range" id="sD" min="-3" max="4" step="0.5" value="0"></div>
+      <button class="btn main" id="wiBtn" type="button">Recalculate</button>
+      <p class="err" id="wiErr" role="alert"></p>
+    </div>
+    <div><p class="sum" id="wiSum">Move a slider, then Recalculate.</p><div class="res" id="wiRes"></div></div>
+  </div>
+</div></section>
+
+<section id="leaf"><div class="wrap">
+  <div class="shead"><div><span class="kick">Mazraa 4 · Leaf doctor · Mazraa 6 · Agronomist</span><h2 style="margin-top:12px">Ask about <em>a sick plant</em></h2></div>
+    <p>Photograph one affected leaf up close, in daylight. Gemini names the likely problem and what to do, using active ingredients, never brands. On the farm, scouts use the same check from a phone form, and serious cases reach the manager.</p></div>
+  <div class="two">
+    <div class="panel">
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a plant photo"><div id="dropIn"><b>Drop a photo or tap to choose</b><br><span class="small">JPEG, PNG or WebP · resized in your browser before upload</span></div></div>
+      <input type="file" id="file" accept="image/*" capture="environment" hidden>
+      <div class="f"><label for="crop">Crop</label><select id="crop"><option value="">Let the AI tell</option><option>Tomato</option><option>Potato</option><option>Wheat</option><option>Citrus</option><option>Onion</option><option>Cucumber</option><option>Pepper</option><option>Grapes</option><option>Mango</option></select></div>
+      <div class="f"><label for="lnote">What did you notice? (optional)</label><input type="text" id="lnote" maxlength="200" placeholder="Spots appeared after the fog last week"></div>
+      <button class="btn main" id="leafBtn" type="button" disabled>Check this plant</button>
+      <p class="err" id="leafErr" role="alert"></p>
+      <div class="diag" id="diag" aria-live="polite"></div>
+    </div>
+    <div class="panel">
+      <span class="kick">Ask the farm's agronomist</span>
+      <p class="small" style="margin:8px 0 0">The AI sees this farm's live fields: crop, stage, soil moisture and salinity. Arabic or English.</p>
+      <div class="chips" id="qchips"></div>
+      <textarea id="q" dir="auto" maxlength="500" placeholder="Should I worry about salinity in the greenhouse?"></textarea>
+      <p style="margin:12px 0 0"><button class="btn main" id="askBtn" type="button">Ask</button></p>
+      <p class="err" id="askErr" role="alert"></p>
+      <div class="answer" id="answer" dir="auto"></div>
+      <p class="kick" style="margin-top:22px">Latest plant checks</p>
+      <ul class="dx" id="dx"></ul>
+    </div>
+  </div>
+</div></section>
+
+<section id="workflows"><div class="wrap">
+  <div class="shead"><div><span class="kick">Seven n8n workflows · 134 nodes</span><h2 style="margin-top:12px">How Mazraa <em>runs</em></h2></div>
+    <p>One Google Sheet holds the farm: Fields, Readings, Decisions, Diagnoses, Settings and Errors. Weather comes from Open-Meteo. Alerts go by email and Telegram. No SMS.</p></div>
+  <div class="how">
+    <div><span class="n">MAZRAA 1</span><h3>Field sensors</h3><p>A device API for real probes, a weather-driven model until they're installed, and alerts for dry soil, salinity and low batteries.</p><span class="c">23 nodes</span><a href="mazraa-1-field-sensors.json" download>JSON ↓</a></div>
+    <div><span class="n">MAZRAA 2</span><h3>Irrigation planner</h3><p>At 05:15 it runs the FAO-56 water balance per field with the live forecast, adds AI tips and emails approve links.</p><span class="c">19 nodes</span><a href="mazraa-2-irrigation-planner.json" download>JSON ↓</a></div>
+    <div><span class="n">MAZRAA 3</span><h3>Approvals &amp; valves</h3><p>Confirm pages so scanners can't start pumps, then the valve command, the refill and the history row.</p><span class="c">19 nodes</span><a href="mazraa-3-approvals-valves.json" download>JSON ↓</a></div>
+    <div><span class="n">MAZRAA 4</span><h3>Leaf doctor</h3><p>A sub-workflow: Gemini looks at the photo and code turns the answer into a triage level.</p><span class="c">6 nodes · sub-workflow</span><a href="mazraa-4-leaf-doctor.json" download>JSON ↓</a></div>
+    <div><span class="n">MAZRAA 5</span><h3>Scouts &amp; reports</h3><p>The scout's phone form, the Sunday water report (applied vs a fixed schedule, money saved) and the error log.</p><span class="c">25 nodes</span><a href="mazraa-5-scout-reports-errors.json" download>JSON ↓</a></div>
+    <div><span class="n">MAZRAA 6</span><h3>Website API</h3><p>The webhooks behind this page: the farm board, what-if, leaf checks and the agronomist.</p><span class="c">36 nodes</span><a href="mazraa-6-website-live-api.json" download>JSON ↓</a></div>
+  </div>
+  <div class="xhead"><div><span class="kick">Watch a run</span><h3 style="margin-top:12px">The workflows, drawn from the live n8n files</h3></div>
+    <p>Pick a workflow and a starting trigger, then press Play to light up the path a run takes. Click any node to read what it does.</p></div>
+  <div class="tabs" role="tablist" id="wfTabs"></div>
+  <div class="explorer"><div class="canvas" id="canvas"><p class="small" style="padding:20px">Loading the workflows…</p></div>
+    <div class="side"><div class="ctrl"><label for="startSel">Start from</label><select id="startSel"></select><div class="r"><button class="btn main" id="play" type="button">Play run</button><a class="btn" id="dl" href="#" download>Download JSON</a></div></div>
+      <ol class="log" id="log"><li class="empty">Press Play to follow a run.</li></ol><div class="inspect" id="inspect"></div></div></div>
+  <div class="why">
+    <div><b>Water follows the crop, not the calendar</b><p>A fixed daily schedule waters the same in December as in July. Mazraa waters when the root zone reaches its limit, so most winter days are "no water".</p></div>
+    <div><b>Salinity is part of the decision</b><p>Desert soils collect salt. When a probe reads above the crop's limit, the next irrigation adds a leaching fraction to push salts below the roots.</p></div>
+    <div><b>A person opens the valve</b><p>The plan proposes; the manager approves. Old links expire when the plan is re-run, and every approval asks for confirmation.</p></div>
+  </div>
+  <p style="margin-top:36px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="https://zesty-charting-overflow.ngrok-free.dev/form/mazraa-leaf" target="_blank" rel="noopener">Scout form ↗</a><a class="btn" href="https://zesty-charting-overflow.ngrok-free.dev/form/mazraa-plan" target="_blank" rel="noopener">Plan-now form ↗</a></p>
+</div></section>
+</main>
+<footer><div class="wrap"><span>Mazraa · part of <a href="https://omnyaatef22.github.io/OMNA-Automation-Projects/">OMNA Automation Studio</a> · built with n8n by Omneya · weather by <a href="https://open-meteo.com/">Open-Meteo</a> · sample farm, simulated probes</span><span>Live features work while the OMNA n8n server is online.</span></div></footer>
+
+<script>
+const API = 'https://zesty-charting-overflow.ngrok-free.dev/webhook/';
+const H = { 'ngrok-skip-browser-warning': '1' };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+let online = null, REC = null, FARM = null, SEL = 'F3';
+const rec = async () => REC || (REC = await fetch('recorded.json').then(r => r.json()));
+async function api(path, body, ms = 90000) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
+  try { const r = await fetch(API + path, body ? { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal } : { headers: H, signal: ctl.signal });
+    const txt = await r.text(); if (/^\s*</.test(txt)) throw new Error('offline'); return JSON.parse(txt); } finally { clearTimeout(t); }
+}
+const isNet = e => e.message === 'offline' || e.name === 'AbortError' || e instanceof TypeError;
+function setLive(on) { online = on; const l = $('#live'); l.className = 'live ' + (on ? 'on' : 'off'); l.querySelector('span').textContent = on ? 'n8n online · live' : 'n8n offline · recorded data'; }
+const WX = c => c == null ? '' : c === 0 ? 'Clear' : c <= 3 ? 'Partly cloudy' : c <= 48 ? 'Fog' : c <= 67 ? 'Rain' : c <= 77 ? 'Snow' : c <= 82 ? 'Showers' : 'Storm';
+const fill = f => Math.max(0, Math.min(1, (f.moisture - f.wp) / (f.fc - f.wp)));
+function col(x) { const s = [[0, [181, 83, 47]], [.35, [201, 162, 74]], [.65, [94, 140, 58]], [1, [31, 111, 178]]]; for (let i = 1; i < s.length; i++) if (x <= s[i][0]) { const [a, ca] = s[i - 1], [b, cb] = s[i], t = (x - a) / (b - a); return `rgb(${ca.map((v, k) => Math.round(v + (cb[k] - v) * t)).join(',')})`; } return 'rgb(31,111,178)'; }
+const ACT = d => !d ? ['—', 'wait'] : d.status === 'done' ? ['Watered', 'done'] : d.status === 'pending' ? ['Awaiting approval', 'pending'] : d.action === 'skip' || d.status === 'skipped' ? ['Skip · rain', 'skip'] : d.action === 'wait' ? ['No water today', 'wait'] : [d.status, d.status];
+
+/* ---------- almanac ---------- */
+function renderAlmanac(F) {
+  $('#farmName').textContent = F.farm.name; $('#farmPlace').textContent = F.farm.place;
+  const w = F.weather, mx = Math.max(...w.et0, 3);
+  $('#days').innerHTML = w.days.slice(0, 4).map((d, i) => `<div class="day"><small>${i ? new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short' }) : 'Today'}</small><div class="t">${Math.round(w.tmax[i])}°</div><div class="w">${Math.round(w.tmin[i])}° · ${WX(w.code[i])}</div><div class="et" title="ET0 ${w.et0[i]} mm"><i style="height:${Math.round(w.et0[i] / mx * 44)}px"></i></div><small>ET0 ${w.et0[i]} mm</small><div class="r">${w.rain[i] ? w.rain[i] + ' mm rain' : (w.prob[i] || 0) + '% rain'}</div></div>`).join('');
+  $('#nowWx').textContent = w.now?.temperature_2m != null ? `Now ${w.now.temperature_2m}°C · humidity ${w.now.relative_humidity_2m}% · wind ${w.now.wind_speed_10m} km/h` : '';
+  $('#upd').textContent = (online ? 'Updated ' : 'Recorded ') + F.updated + ' Cairo time.';
+}
+/* ---------- farm plan ---------- */
+const PAT = { Wheat: 'rows', Potato: 'ridges', Tomato: 'house', 'Navel orange': 'trees', Onion: 'rows', 'Berseem (clover)': 'dots' };
+function renderPlan(F) {
+  const W = 1000, Hh = 720, g = 8;
+  let s = `<defs><pattern id="p-rows" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(90)"><path d="M0 7h14" stroke="rgba(255,255,255,.28)" stroke-width="3"/></pattern>
+  <pattern id="p-ridges" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 9h18" stroke="rgba(0,0,0,.16)" stroke-width="5"/></pattern>
+  <pattern id="p-trees" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="11" fill="rgba(20,50,20,.35)"/></pattern>
+  <pattern id="p-dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2" fill="rgba(255,255,255,.3)"/></pattern>
+  <pattern id="p-house" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M0 0L30 30M30 0L0 30" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/></pattern></defs>
+  <rect width="${W}" height="${Hh}" fill="#CDBE97"/><path d="M0 ${Hh * .52} H${W}" stroke="#BFAE84" stroke-width="10"/><path d="M${W * .47} 0 V${Hh}" stroke="#BFAE84" stroke-width="10"/>`;
+  for (const f of F.fields) {
+    const [x, y, w, h] = f.map; const X = x / 100 * W + g / 2, Y = y / 100 * Hh + g / 2, Ww = w / 100 * W - g, HH = h / 100 * Hh - g;
+    const p = PAT[f.crop] || 'dots', c = col(fill(f)), d = ACT(f.decision);
+    s += `<g class="plot ${f.id === SEL ? 'sel' : ''}" data-id="${esc(f.id)}" tabindex="0" role="button" aria-label="${esc(f.name)}, ${esc(f.crop)}, soil ${f.moisture}%">
+      <rect class="base" x="${X}" y="${Y}" width="${Ww}" height="${HH}" rx="10" fill="${c}"/>
+      ${f.irrigation === 'pivot' ? `<circle cx="${X + Ww / 2}" cy="${Y + HH / 2}" r="${Math.min(Ww, HH) / 2 - 8}" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="3"/><line x1="${X + Ww / 2}" y1="${Y + HH / 2}" x2="${X + Ww / 2 + Math.min(Ww, HH) / 2 - 8}" y2="${Y + HH / 2}" stroke="rgba(255,255,255,.7)" stroke-width="4"/>` : ''}
+      <rect x="${X}" y="${Y}" width="${Ww}" height="${HH}" rx="10" fill="url(#p-${p})"/>
+      <rect class="ring" x="${X}" y="${Y}" width="${Ww}" height="${HH}" rx="10" fill="none"/>
+      <text x="${X + 14}" y="${Y + 26}">${esc(f.name)}</text><text class="s" x="${X + 14}" y="${Y + 43}">${esc(f.crop)} · ${f.moisture}%</text>
+      ${d[1] === 'pending' || d[1] === 'done' ? `<g transform="translate(${X + Ww - 34},${Y + 12})"><circle r="11" cx="11" cy="11" fill="${d[1] === 'done' ? '#1F6FB2' : '#FBF8F0'}"/><path d="M11 4c3 4 5 6.5 5 9a5 5 0 0 1-10 0c0-2.5 2-5 5-9z" fill="${d[1] === 'done' ? '#fff' : '#1F6FB2'}"/></g>` : ''}
+      ${f.moisture <= f.wp + 0.25 * (f.fc - f.wp) ? `<text class="s" x="${X + 14}" y="${Y + HH - 14}" style="fill:#fff">⚠ near wilting point</text>` : ''}</g>`;
+  }
+  $('#planSvg').innerHTML = s;
+  $('#planSvg').querySelectorAll('.plot').forEach(el => { const go = () => { SEL = el.dataset.id; renderPlan(FARM); renderDetail(FARM); }; el.onclick = go; el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+}
+function spark(f, series) {
+  const pts = (series || []).map(r => ({ t: r[0], m: Number(r[1]), s: r[2] })).filter(p => Number.isFinite(p.m)); if (pts.length < 2) return '';
+  const lo = Math.min(f.wp - 1, ...pts.map(p => p.m)), hi = Math.max(f.fc + 1, ...pts.map(p => p.m)), W = 400, H = 120;
+  const X = i => 6 + i / (pts.length - 1) * (W - 12), Y = v => H - 8 - (v - lo) / (hi - lo) * (H - 16);
+  const madLine = f.fc - f.mad * (f.fc - f.wp);
+  const path = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.m).toFixed(1)).join(' ');
+  return `<div class="spark"><div class="lbl"><span>Last ${pts.length} readings · soil moisture %</span><span>${esc(pts[0].t.slice(5))} → ${esc(pts.at(-1).t.slice(5))}</span></div>
+  <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Soil moisture history">
+   <rect x="0" y="${Y(f.fc)}" width="${W}" height="${Y(madLine) - Y(f.fc)}" fill="rgba(94,140,58,.15)"/>
+   <line x1="0" x2="${W}" y1="${Y(f.fc)}" y2="${Y(f.fc)}" stroke="#1F6FB2" stroke-dasharray="4 4"/><line x1="0" x2="${W}" y1="${Y(madLine)}" y2="${Y(madLine)}" stroke="#C9A24A" stroke-dasharray="4 4"/><line x1="0" x2="${W}" y1="${Y(f.wp)}" y2="${Y(f.wp)}" stroke="#B5532F" stroke-dasharray="4 4"/>
+   <path d="${path}" fill="none" stroke="#22301F" stroke-width="2.2"/>${pts.map((p, i) => p.s && p.s !== 'sim' ? `<circle cx="${X(i)}" cy="${Y(p.m)}" r="4.5" fill="${p.s === 'irrigation' ? '#1F6FB2' : '#B5532F'}"/>` : '').join('')}</svg>
+  <div class="lbl"><span style="color:#1F6FB2">— full ${f.fc}%</span><span style="color:#C9A24A">— irrigate at ${madLine.toFixed(1)}%</span><span style="color:#B5532F">— wilting ${f.wp}%</span></div></div>`;
+}
+function renderDetail(F) {
+  const f = F.fields.find(x => x.id === SEL) || F.fields[0]; const d = f.decision, now = f.now, [lab, cls] = ACT(d);
+  const pct = v => ((v - (f.wp - 2)) / ((f.fc + 2) - (f.wp - 2)) * 100).toFixed(1) + '%';
+  const madLine = f.fc - f.mad * (f.fc - f.wp);
+  $('#detail').innerHTML = `<div class="hd"><div><h3>${esc(f.name)}</h3><div class="sub">${esc(f.crop)} · ${esc(f.stage)} · ${f.feddan} feddan · ${esc(f.irrigation)} · ${esc(f.soil)}</div></div><span class="tag t-${cls}">${esc(lab)}</span></div>
+   <div class="soil"><div class="col" aria-label="Soil water column"><div class="water" style="height:${pct(f.moisture)}"></div>
+     <div class="mk" style="bottom:${pct(f.fc)}"><span>FC</span></div><div class="mk" style="bottom:${pct(madLine)};border-color:#F2D58A"><span>MAD</span></div><div class="mk" style="bottom:${pct(f.wp)};border-color:#F4B49B"><span>WP</span></div></div>
+     <div class="stats"><div><small>Soil moisture</small><b>${f.moisture}%</b></div><div><small>Water used</small><b>${now.depletion_pct}%</b></div>
+       <div><small>Salinity</small><b style="color:${f.ec > f.ec_max ? 'var(--terra)' : 'inherit'}">${f.ec} dS/m</b></div><div><small>Crop uses today</small><b>${now.etc} mm</b></div>
+       <div><small>Probe</small><b>${f.sensor === 'device' ? 'real device' : 'weather model'}</b></div><div><small>Last watered</small><b>${esc(f.last_irrigated || '—')}</b></div></div></div>
+   <div class="dec" style="border-color:${cls === 'wait' ? 'var(--leaf)' : cls === 'skip' ? 'var(--wheat)' : 'var(--water)'}">
+     ${d ? `<b>${d.action === 'irrigate' ? `${d.m3} m³ · ${d.minutes} min from ${esc(d.start_at)}` : lab}</b><p>${esc(d.reason)}</p>` : '<b>Not planned yet today</b>'}
+     ${now && d && now.action !== d.action ? `<p><b>Right now:</b> ${now.action === 'irrigate' ? `needs ${now.m3} m³ (${now.minutes} min)` : now.action}. ${esc(now.reason)}</p>` : ''}</div>
+   ${d?.tip ? `<div class="tip">🌿 ${esc(d.tip)}${d.tip_ar ? `<span class="ar">${esc(d.tip_ar)}</span>` : ''}</div>` : ''}
+   ${spark(f, F.series[f.id])}`;
+}
+function renderBoard(F) {
+  $('#board').innerHTML = F.fields.map(f => { const [lab, cls] = ACT(f.decision); const madLine = 1 - f.mad;
+    return `<div class="card" data-id="${esc(f.id)}" tabindex="0" role="button"><div class="r1"><b>${esc(f.name)}</b><span class="tag t-${cls}">${esc(lab)}</span></div><div class="c">${esc(f.crop)} · valve ${esc(f.valve)}</div>
+    <div class="bar" title="Water held"><i style="width:${Math.round(fill(f) * 100)}%;background:${col(fill(f))}"></i><s style="left:${Math.round(madLine * 100)}%"></s></div>
+    <div class="n">${f.moisture}% soil · ${f.now.depletion_pct}% used${f.decision?.m3 ? ' · ' + f.decision.m3 + ' m³' : ''}</div></div>`; }).join('');
+  $('#board').querySelectorAll('.card').forEach(c => { const go = () => { SEL = c.dataset.id; renderPlan(FARM); renderDetail(FARM); $('#farm').scrollIntoView({ behavior: 'smooth' }); }; c.onclick = go; c.onkeydown = e => { if (e.key === 'Enter') go(); }; });
+  const today = F.fields.reduce((s, f) => s + (f.decision?.action === 'irrigate' ? f.decision.m3 : 0), 0);
+  const saved = Math.max(0, F.week.fixed - F.week.used);
+  $('#totals').innerHTML = `<div><small>Planned today</small><b>${today.toLocaleString('en')} m³</b><br><span>${F.fields.filter(f => f.decision?.action === 'irrigate').length} of ${F.fields.length} fields</span></div>
+   <div><small>Applied in 7 days</small><b>${F.week.used.toLocaleString('en')} m³</b><br><span>approved irrigations</span></div>
+   <div><small>Fixed schedule would use</small><b>${F.week.fixed.toLocaleString('en')} m³</b><br><span>5 mm/day × crop factor</span></div>
+   <div style="background:var(--olive)"><small>Water not pumped</small><b>${saved.toLocaleString('en')} m³</b><br><span>${F.week.fixed ? Math.round(saved / F.week.fixed * 100) : 0}% this week</span></div>`;
+  $('#dx').innerHTML = (F.diagnoses || []).map(d => `<li><span>${esc(d.issue)} <span class="ar small">${esc(d.issue_ar)}</span><br><span class="small">${esc(d.crop)} · ${esc(d.source)}</span></span><span class="tag t-${d.severity === 'high' ? 'pending' : d.severity === 'none' ? 'wait' : 'skip'}">${esc(d.severity)}</span></li>`).join('') || '<li class="small">No checks yet.</li>';
+}
+async function loadFarm() {
+  try { FARM = await api('mazraa-farm', null, 30000); if (!FARM.ok) throw new Error('offline'); setLive(true); }
+  catch { setLive(false); FARM = (await rec()).farm; }
+  renderAlmanac(FARM); renderPlan(FARM); renderDetail(FARM); renderBoard(FARM);
+  const w = FARM.weather; $('#sT').value = Math.round(w.tmax[0]); $('#sW').value = Math.round(w.wind[0]); sliders();
+}
+/* ---------- what if ---------- */
+function sliders() { $('#oT').textContent = $('#sT').value + '°C'; $('#oR').textContent = $('#sR').value + ' mm'; $('#oW').textContent = $('#sW').value + ' km/h'; $('#oD').textContent = ($('#sD').value > 0 ? '+' : '') + $('#sD').value + '%'; }
+['#sT', '#sR', '#sW', '#sD'].forEach(s => $(s).oninput = sliders);
+function renderWhatIf(r, note) {
+  const n = r.decisions.filter(d => d.action === 'irrigate').length;
+  $('#wiSum').innerHTML = `${n} field${n === 1 ? '' : 's'} would get water · <b>${r.total_m3.toLocaleString('en')} m³</b> · ET0 ${r.weather.et0} mm ${note ? `<span class="small">(${esc(note)})</span>` : ''}`;
+  $('#wiRes').innerHTML = r.decisions.map(d => `<div class="row"><div><b>${esc(d.field)}</b><br><span class="small">${esc(d.crop)} · ${d.moisture}%</span></div><div><span class="tag t-${d.action}">${d.action === 'irrigate' ? 'irrigate' : d.action === 'skip' ? 'skip · rain' : 'wait'}</span>${d.action === 'irrigate' ? `<div class="q">${d.m3} m³ · ${d.minutes} min<br>from ${esc(d.start_at)}</div>` : ''}</div><div class="rwhy">${esc(d.reason)}</div></div>`).join('');
+}
+$('#wiBtn').onclick = async () => {
+  const b = $('#wiBtn'); b.disabled = true; b.textContent = 'Calculating…'; $('#wiErr').textContent = '';
+  try { if (online === false) throw new Error('offline'); const r = await api('mazraa-whatif', { tmax: +$('#sT').value, rain: +$('#sR').value, wind: +$('#sW').value, dry: +$('#sD').value }, 40000); if (!r.ok) throw new Error(r.error || 'Could not calculate.'); renderWhatIf(r); }
+  catch (e) { if (isNet(e)) { setLive(false); renderWhatIf((await rec()).whatif, 'recorded: 36°C, no rain, 30 km/h wind'); } else $('#wiErr').textContent = e.message; }
+  finally { b.disabled = false; b.textContent = 'Recalculate'; }
+};
+/* ---------- leaf doctor ---------- */
+let IMG = null;
+const drop = $('#drop'), file = $('#file');
+drop.onclick = () => file.click(); drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } };
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) useImg(e.dataTransfer.files[0]); };
+file.onchange = () => file.files[0] && useImg(file.files[0]);
+function useImg(f) {
+  $('#leafErr').textContent = ''; if (!/^image\//.test(f.type)) { $('#leafErr').textContent = 'Please choose a photo.'; return; }
+  const img = new Image(); img.onload = () => { const s = Math.min(1, 1024 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const url = c.toDataURL('image/jpeg', .85); IMG = url.split(',')[1]; $('#dropIn').innerHTML = `<img src="${url}" alt="Your plant photo"><span class="small">Tap to change</span>`; $('#leafBtn').disabled = false; URL.revokeObjectURL(img.src); };
+  img.onerror = () => { $('#leafErr').textContent = 'This photo could not be opened.'; }; img.src = URL.createObjectURL(f);
+}
+$('#leafBtn').onclick = async () => {
+  if (!IMG) return; const b = $('#leafBtn'); b.disabled = true; b.textContent = 'Looking closely…'; $('#leafErr').textContent = ''; $('#diag').className = 'diag';
+  try { if (online === false) throw new Error('offline'); const d = await api('mazraa-leaf-check', { image: IMG, mime: 'image/jpeg', crop: $('#crop').value, note: $('#lnote').value }, 90000);
+    if (!d.ok) throw new Error(d.error || 'The photo could not be checked.');
+    const tri = String(d.triage || '').replace(/\s+/g, '-');
+    $('#diag').innerHTML = `<span class="tag tri-${tri}">${esc(d.triage)}</span> <span class="small">${esc(d.type)} · ${esc(d.crop)}</span><h4>${esc(d.issue)}</h4><div class="ar">${esc(d.issue_ar)}</div>
+      <div class="meter" title="AI confidence ${d.confidence}%"><i style="width:${d.confidence}%"></i></div><span class="small">AI confidence ${d.confidence}%${d.see_expert ? ' · an agronomist should see the field' : ''}</span>
+      ${d.signs?.length ? `<p class="small" style="margin:10px 0 0"><b>Seen in the photo:</b> ${d.signs.map(esc).join('; ')}</p>` : ''}
+      ${d.actions_now?.length ? `<p style="margin:10px 0 0"><b>Do now</b></p><ul>${d.actions_now.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${d.prevention?.length ? `<p style="margin:6px 0 0"><b>Prevent</b></p><ul>${d.prevention.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${d.spray_note ? `<p class="small"><b>Spray note:</b> ${esc(d.spray_note)}</p>` : ''}${d.summary_ar ? `<p class="ar">${esc(d.summary_ar)}</p>` : ''}`;
+    $('#diag').className = 'diag show'; loadFarmQuiet();
+  } catch (e) { $('#leafErr').textContent = isNet(e) ? 'The leaf doctor needs the OMNA n8n server, which is offline right now.' : e.message; if (isNet(e)) setLive(false); }
+  finally { b.disabled = false; b.textContent = 'Check this plant'; }
+};
+async function loadFarmQuiet() { try { const F = await api('mazraa-farm', null, 30000); if (F.ok) { FARM = F; renderBoard(F); } } catch { } }
+/* ---------- agronomist ---------- */
+const QS = ['الصوبة ملوحتها عالية، أعمل إيه؟', 'Is it safe to skip irrigating the wheat this week?', 'البصل محتاج سماد إيه في مرحلة تكوين الأبصال؟', 'What disease risks come with foggy December mornings?'];
+$('#qchips').innerHTML = QS.map((q, i) => `<button class="chip ${/[؀-ۿ]/.test(q) ? 'ar' : ''}" type="button" data-i="${i}">${esc(q)}</button>`).join('');
+$('#qchips').querySelectorAll('.chip').forEach(c => c.onclick = () => { $('#q').value = QS[c.dataset.i]; $('#q').focus(); });
+$('#askBtn').onclick = async () => {
+  const q = $('#q').value.trim(); $('#askErr').textContent = ''; if (q.length < 4) { $('#askErr').textContent = 'Please write a question.'; return; }
+  const b = $('#askBtn'); b.disabled = true; b.textContent = 'Thinking…'; $('#answer').className = 'answer';
+  try { if (online === false) throw new Error('offline'); const r = await api('mazraa-ask', { question: q }, 60000); if (!r.ok) throw new Error(r.error); $('#answer').textContent = r.answer; $('#answer').className = 'answer show'; }
+  catch (e) { if (isNet(e)) { setLive(false); const r = (await rec()).ask; $('#q').value = r.question; $('#answer').textContent = r.answer; $('#answer').className = 'answer show'; $('#askErr').textContent = 'The n8n server is offline, so this is a recorded answer.'; } else $('#askErr').textContent = e.message; }
+  finally { b.disabled = false; b.textContent = 'Ask'; }
+};
+loadFarm();
+
+/* ---------- workflow explorer (same as the other OMNA project pages) ---------- */
+const KIND={formTrigger:"Form",webhook:"Webhook",scheduleTrigger:"Schedule",errorTrigger:"On error",manualTrigger:"Manual",executeWorkflowTrigger:"Called by workflow"};
+const CAT=t=>/Trigger$|^webhook$/.test(t)?"trigger":/^(if|switch|filter|splitInBatches|merge|wait)$/.test(t)?"logic":/googleSheets|googleDrive|dataTable/i.test(t)?"data":/^httpRequest$/.test(t)?"ai":/telegram|gmail|form$|respondToWebhook/i.test(t)?"msg":t==="executeWorkflow"?"sub":"code";
+const GLY={trigger:["#B5532F","T"],ai:["#1F6FB2","AI"],code:["#4A5544","JS"],logic:["#C9A24A","IF"],data:["#2F5D3A","DB"],msg:["#7A6A2E","@"],sub:["#1F6FB2","↳"]};
+const prettyType=t=>KIND[t]||t.replace(/([a-z])([A-Z])/g,"$1 $2").replace(/^./,c=>c.toUpperCase());
+const sleep=ms=>new Promise(r=>setTimeout(r,matchMedia("(prefers-reduced-motion: reduce)").matches?0:ms));
+function wrap2(s,max=19){const w=s.split(" ");const L=[""];for(const x of w){if((L.at(-1)+" "+x).trim().length>max&&L.at(-1))L.push(x);else L[L.length-1]=(L.at(-1)+" "+x).trim()}if(L.length>2){L.length=2;L[1]=L[1].slice(0,max-1)+"…"}return L}
+let WFS=[], cur=null, playing=false;
+const shortName=w=>w.name.replace(/^Mazraa \d · /,"");
+function draw(w){ cur=w; document.querySelectorAll("#wfTabs .tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.n===w.name));
+  const ns=w.nodes; const W=152,H=56,SX=1.15,SY=1.15,PAD=50;
+  const minX=Math.min(...ns.map(n=>n.x*SX)),minY=Math.min(...ns.map(n=>n.y*SY)); const pos={}; ns.forEach(n=>pos[n.n]={x:n.x*SX-minX+PAD,y:n.y*SY-minY+PAD});
+  const wd=Math.max(...Object.values(pos).map(q=>q.x))+W+PAD, ht=Math.max(...Object.values(pos).map(q=>q.y))+H+PAD;
+  let edges=""; w.edges.forEach(([s,t],i)=>{const a=pos[s],b=pos[t];if(!a||!b)return;let d;
+    const x1=a.x+W,y1=a.y+H/2,x2=b.x,y2=b.y+H/2; if(x2>x1+10){const c=Math.max(40,(x2-x1)/2);d=`M${x1},${y1} C${x1+c},${y1} ${x2-c},${y2} ${x2},${y2}`}else{const low=Math.max(a.y,b.y)+H+30;d=`M${x1},${y1} C${x1+50},${y1} ${x1+50},${low} ${x1},${low} L${x2},${low} C${x2-50},${low} ${x2-50},${y2} ${x2},${y2}`}
+    edges+=`<path class="edge" data-e="${i}" d="${d}"/>`});
+  const nodes=ns.map(n=>{const q=pos[n.n];const [col,gl]=GLY[CAT(n.t)];const L=wrap2(n.n);return `<g class="node" tabindex="0" role="button" aria-label="${esc(n.n)}" data-n="${esc(n.n)}" transform="translate(${q.x},${q.y})"><rect class="box" width="${W}" height="${H}" rx="8"/><rect x="9" y="${H/2-11}" width="22" height="22" rx="11" fill="${col}" opacity=".15"/><text class="gl" x="20" y="${H/2+3}" text-anchor="middle" fill="${col}">${gl}</text>${L.map((l,i)=>`<text x="38" y="${(L.length===1?24:18)+i*13}">${esc(l)}</text>`).join("")}<text class="ty" x="38" y="${H-9}">${esc(prettyType(n.t)).slice(0,24)}</text></g>`}).join("");
+  $("#canvas").innerHTML=`<svg width="${Math.round(wd*.78)}" height="${Math.round(ht*.78)}" viewBox="0 0 ${wd} ${ht}" role="img" aria-label="${esc(w.name)}">${edges}${nodes}</svg>`;
+  $("#canvas").querySelectorAll(".node").forEach(el=>{const f=()=>inspect(w,el.dataset.n,el);el.onclick=f;el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}}});
+  const starts=ns.filter(n=>CAT(n.t)==="trigger");
+  $("#startSel").innerHTML=starts.map(n=>`<option>${esc(n.n)}</option>`).join("");
+  $("#play").onclick=()=>play(w); const dl=$("#dl"); dl.href=w.file; dl.setAttribute("download",w.file);
+  $("#log").innerHTML=`<li class="empty">Press Play to follow a run.</li>`;
+  $("#inspect").innerHTML=`<b>${esc(w.name)}</b><span class="nt">${ns.length} nodes · ${w.active?"published":"run once by hand"} in n8n. Click a node to read about it.</span>`;
+}
+function describe(n){ const bits=[]; const k=prettyType(n.t); if(n.d) bits.push(n.d.slice(0,180)); if(n.form) bits.push("Form: "+(n.form.title||"")+" · "+n.form.fields.length+" fields"); if(n.hook) bits.push(n.hook.method+" /webhook/"+n.hook.path); return {k,txt:bits.join(" · ")} }
+function inspect(w,name,el){ const n=w.nodes.find(x=>x.n===name); document.querySelectorAll(".node.sel").forEach(x=>x.classList.remove("sel")); el.classList.add("sel"); const {k,txt}=describe(n);
+  const ins=w.edges.filter(e=>e[1]===name).map(e=>e[0]), outs=w.edges.filter(e=>e[0]===name).map(e=>e[1]);
+  $("#inspect").innerHTML=`<span class="ey">${esc(k)}</span><b>${esc(n.n)}</b>${txt?`<span class="nt">${esc(txt)}</span>`:""}${ins.length?`<span class="nt"><b>From:</b> ${ins.map(esc).join(", ")}</span>`:""}${outs.length?`<span class="nt"><b>To:</b> ${outs.map(esc).join(", ")}</span>`:""}`; }
+async function play(w){ if(playing) return; playing=true; $("#play").disabled=true;
+  const start=$("#startSel").value; const svg=$("#canvas svg"); svg.querySelectorAll(".node").forEach(g=>g.classList.add("dim")); svg.querySelectorAll(".edge").forEach(e=>e.classList.remove("run"));
+  $("#log").innerHTML=""; const seen=new Set([start]); let frontier=[start]; let stepN=0;
+  while(frontier.length&&stepN<60){ const next=[];
+    for(const name of frontier){ const g=svg.querySelector(`.node[data-n="${CSS.escape(name)}"]`); if(g){g.classList.remove("dim");g.classList.add("run");g.scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"})}
+      const n=w.nodes.find(x=>x.n===name); const {k,txt}=describe(n); const li=document.createElement("li"); li.innerHTML=`<i></i><div><span class="k">${esc(name)}</span> <span class="v">· ${esc(txt||k)}</span></div>`; $("#log").appendChild(li); $("#log").scrollTop=1e6; stepN++;
+      w.edges.forEach((e,i)=>{ if(e[0]===name){ svg.querySelector(`.edge[data-e="${i}"]`)?.classList.add("run"); if(!seen.has(e[1])){seen.add(e[1]);next.push(e[1])} } });
+      await sleep(260); }
+    frontier=next; }
+  const li=document.createElement("li"); li.innerHTML=`<i style="background:#5E8C3A"></i><div><span class="k">Done</span> <span class="v">· ${stepN} nodes on this path</span></div>`; $("#log").appendChild(li);
+  playing=false; $("#play").disabled=false; }
+fetch("mazraa.json").then(r=>r.json()).then(d=>{ WFS=d.projects["Mazraa · Smart Farm"]||[];
+  $("#wfTabs").innerHTML=WFS.map(w=>`<button class="tab" role="tab" type="button" data-n="${esc(w.name)}">${esc(shortName(w))}</button>`).join("");
+  $("#wfTabs").querySelectorAll(".tab").forEach(t=>t.onclick=()=>draw(WFS.find(w=>w.name===t.dataset.n)));
+  draw(WFS.find(w=>/Planner/.test(w.name))||WFS[0]);
+}).catch(()=>{ $("#canvas").innerHTML='<p class="small" style="padding:20px">The workflow drawings could not be loaded.</p>'; });
+</script>
+</body>
+</html>
